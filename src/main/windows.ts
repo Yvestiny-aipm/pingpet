@@ -121,9 +121,9 @@ export function createPetWindow(position: PetPosition): BrowserWindow {
 
 export function createSettingsWindow(theme: ThemeMode = 'light'): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay()
-  // 1180×820 是 13/14 寸 Mac 上不挤也不空的折中；最小 900×640 保证两栏布局不塌。
-  const width = Math.min(1180, Math.max(940, workArea.width - 140))
-  const height = Math.min(820, Math.max(660, workArea.height - 96))
+  // 默认改为更紧凑的 980×680；最小 900×640 仍保持不变。
+  const width = Math.min(980, Math.max(920, workArea.width - 140))
+  const height = Math.min(680, Math.max(640, workArea.height - 96))
   const win = new BrowserWindow({
     width,
     height,
