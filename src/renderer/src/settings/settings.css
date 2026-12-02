@@ -1246,21 +1246,6 @@ body[data-theme='dark'] .pp-hero__pet {
   color: var(--pp-ink);
 }
 
-.pp-bubble-preview__meta span {
-  display: block;
-  margin-top: 3px;
-  font-size: 10.5px;
-  color: var(--pp-muted);
-}
-
-.pp-bubble-preview__meta p {
-  margin: auto 0 0;
-  padding-top: 18px;
-  font-size: 10px;
-  line-height: 1.55;
-  color: var(--pp-faint);
-}
-
 .pp-anchor-row {
   display: flex;
   align-items: center;
@@ -1532,15 +1517,6 @@ body[data-theme='dark'] .pp-hero__pet {
   opacity: 0.35;
   cursor: not-allowed;
   border-style: dashed;
-}
-
-.pp-source-card__note {
-  margin: 8px 0 0;
-  padding-top: 8px;
-  border-top: 1px dashed var(--pp-line);
-  font-size: 9px;
-  line-height: 1.5;
-  color: var(--pp-faint);
 }
 
 .pp-source-card__off {

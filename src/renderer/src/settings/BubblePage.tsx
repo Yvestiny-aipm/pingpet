@@ -87,9 +87,7 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
           </Badge>
           <div>
             <strong>大约每 {Math.max(1, Math.round(settings.bubbleFrequencySeconds / 60))} 分钟</strong>
-            <span>会轻轻冒一句，带一点随机抖动，不机械。</span>
           </div>
-          <p>预览只演示气泡相对桌宠的位置，真实气泡可以随手拖到任意角度。</p>
         </div>
       </section>
 

@@ -132,11 +132,7 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
             <strong>{openCount}</strong>
             <span>/ {AGENT_SOURCE_LIST.length} 家</span>
           </div>
-          <p>
-            {openCount === 0
-              ? '全部关闭，现在是一只纯陪伴桌宠。'
-              : '只有停下时才弹气泡；正在干活时只做思考表情。'}
-          </p>
+          {openCount === 0 ? <p>全部关闭，现在是一只纯陪伴桌宠。</p> : null}
         </div>
         <div className="pp-agent-summary__stats">
           <div>
@@ -236,9 +232,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
                     </div>
                   </div>
 
-                  {meta.envLimitReason && (
-                    <p className="pp-source-card__note">{meta.envLimitReason}</p>
-                  )}
                 </>
               ) : (
                 <div className="pp-source-card__off">
@@ -266,11 +259,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
 
       <Callout tone="neutral" icon={<ShieldCheck size={16} />}>
         <strong>只读，不打扰</strong>
-        <span>
-          只读取 Codex / Claude Code / Cursor / Grok Bot 的本地会话状态文件，
-          不注入、不代理、不读取项目代码。正在干活时桌宠只做思考表情，绝不在中途弹气泡。
-          纯网页端会话在云端，暂时监听不到。
-        </span>
       </Callout>
 
       <section className="pp-section">
