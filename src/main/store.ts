@@ -79,7 +79,7 @@ function sanitizeBubbleAnchor(value: unknown): BubbleAnchor | undefined {
 /**
  * selectedPetId 只做“字符串安全”校验（v0.3）。
  * 不再检查是否存在于静态 PETS——否则用户导入的皮肤包 id 永远存不进去。
- * 是否真实存在，由 main.ts 的 catalog + getSelectedPet fallback 负责（找不到回落 dango）。
+ * 是否真实存在，由 main.ts 的 catalog + getSelectedPet fallback 负责（找不到回落到默认内置）。
  */
 function isSafePetId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9:_-]{2,80}$/.test(value)

@@ -1,0 +1,17 @@
+{
+  "id": "grok",
+  "name": "Grok",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "灵感随时在线的 Grok",
+  "accentColor": "#8c7dff",
+  "thumbnail": "grok-thumb.png",
+  "states": {
+    "idle": "grok.png",
+    "happy": "grok.png",
+    "sleepy": "grok.png",
+    "attention": "grok.png",
+    "thinking": "grok.png",
+    "failed": "grok.png"
+  }
+}

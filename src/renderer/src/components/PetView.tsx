@@ -352,6 +352,7 @@ export default function PetView(): JSX.Element {
   const pets = snapshot?.pets ?? []
   const selectedPet =
     pets.find((p) => p.id === snapshot?.settings.selectedPetId) ?? pets[0] ?? null
+  const showStateEmote = selectedPet?.source === 'imported'
 
   // 气泡渲染位置：拖动中和松手后走【完全同一套算法】——始终 effectiveBubbleWindowPoint
   // （极坐标定位 + 环钳制 + 越界收拢）。这样拖到哪就定到哪，松手不重算、不跳；
@@ -410,11 +411,11 @@ export default function PetView(): JSX.Element {
         <div key={stateSeq} className={`pet-anim pet-anim--${state}`}>
           {selectedPet && <PetSprite pet={selectedPet} state={state} />}
         </div>
-        {/* 气泡已经说明了状态；气泡打开时不再叠表情角标，避免和头顶气泡互相遮挡 */}
-        {!bubble && state === 'sleepy' && <div className="pet-emote pet-emote--zzz">z z</div>}
-        {!bubble && state === 'attention' && <div className="pet-emote pet-emote--alert">!</div>}
-        {!bubble && state === 'thinking' && <div className="pet-emote pet-emote--think">…</div>}
-        {!bubble && state === 'failed' && <div className="pet-emote pet-emote--fail">×</div>}
+        {/* R2：官方内置 12 只保持纯静态形象，不叠状态角标；导入形象维持原有角标逻辑 */}
+        {showStateEmote && !bubble && state === 'sleepy' && <div className="pet-emote pet-emote--zzz">z z</div>}
+        {showStateEmote && !bubble && state === 'attention' && <div className="pet-emote pet-emote--alert">!</div>}
+        {showStateEmote && !bubble && state === 'thinking' && <div className="pet-emote pet-emote--think">…</div>}
+        {showStateEmote && !bubble && state === 'failed' && <div className="pet-emote pet-emote--fail">×</div>}
       </div>
     </div>
   )

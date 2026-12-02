@@ -1,0 +1,17 @@
+{
+  "id": "llama",
+  "name": "llama",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "温和相伴的 llama",
+  "accentColor": "#6c95ff",
+  "thumbnail": "llama-thumb.png",
+  "states": {
+    "idle": "llama.png",
+    "happy": "llama.png",
+    "sleepy": "llama.png",
+    "attention": "llama.png",
+    "thinking": "llama.png",
+    "failed": "llama.png"
+  }
+}

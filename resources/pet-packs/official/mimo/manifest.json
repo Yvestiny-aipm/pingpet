@@ -1,0 +1,17 @@
+{
+  "id": "mimo",
+  "name": "mimo",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "元气在线的 mimo",
+  "accentColor": "#7a9fff",
+  "thumbnail": "mimo-thumb.png",
+  "states": {
+    "idle": "mimo.png",
+    "happy": "mimo.png",
+    "sleepy": "mimo.png",
+    "attention": "mimo.png",
+    "thinking": "mimo.png",
+    "failed": "mimo.png"
+  }
+}

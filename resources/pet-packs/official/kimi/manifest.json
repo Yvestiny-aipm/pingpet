@@ -1,0 +1,17 @@
+{
+  "id": "kimi",
+  "name": "kimi",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "轻松陪聊的 kimi",
+  "accentColor": "#70a6ff",
+  "thumbnail": "kimi-thumb.png",
+  "states": {
+    "idle": "kimi.png",
+    "happy": "kimi.png",
+    "sleepy": "kimi.png",
+    "attention": "kimi.png",
+    "thinking": "kimi.png",
+    "failed": "kimi.png"
+  }
+}

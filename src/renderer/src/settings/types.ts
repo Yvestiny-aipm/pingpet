@@ -1,4 +1,4 @@
-export type PageKey = 'pet' | 'gallery' | 'bubble' | 'agent' | 'general'
+export type PageKey = 'pet' | 'bubble' | 'agent' | 'general'
 
 export interface ToastState {
   id: number

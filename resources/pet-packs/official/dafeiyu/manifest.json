@@ -1,0 +1,17 @@
+{
+  "id": "dafeiyu",
+  "name": "大肥鱼",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "大肥鱼同款陪伴中",
+  "accentColor": "#6aa3ff",
+  "thumbnail": "dafeiyu-thumb.png",
+  "states": {
+    "idle": "dafeiyu.png",
+    "happy": "dafeiyu.png",
+    "sleepy": "dafeiyu.png",
+    "attention": "dafeiyu.png",
+    "thinking": "dafeiyu.png",
+    "failed": "dafeiyu.png"
+  }
+}

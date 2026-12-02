@@ -1,0 +1,17 @@
+{
+  "id": "qianwen",
+  "name": "千问",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "有问就有回应的千问",
+  "accentColor": "#5f9bff",
+  "thumbnail": "qianwen-thumb.png",
+  "states": {
+    "idle": "qianwen.png",
+    "happy": "qianwen.png",
+    "sleepy": "qianwen.png",
+    "attention": "qianwen.png",
+    "thinking": "qianwen.png",
+    "failed": "qianwen.png"
+  }
+}

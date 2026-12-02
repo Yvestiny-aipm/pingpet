@@ -39,9 +39,6 @@ const api: PetApi = {
     ipcRenderer.send(IPC.AgentSimulate, source, kind),
   clearMonitorLog: () => ipcRenderer.send(IPC.ClearMonitorLog),
   pickSkin: () => ipcRenderer.invoke(IPC.PickSkin),
-  fetchPetdexList: () => ipcRenderer.invoke(IPC.FetchPetdexList),
-  installPetdexPet: (zipUrl: string, displayName: string) =>
-    ipcRenderer.invoke(IPC.InstallPetdexPet, zipUrl, displayName),
   importPetPack: () => ipcRenderer.invoke(IPC.ImportPetPack),
   pickPetImage: () => ipcRenderer.invoke(IPC.PickPetImage),
   savePetImage: (dataUrl: string, name: string) =>

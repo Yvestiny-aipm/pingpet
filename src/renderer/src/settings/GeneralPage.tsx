@@ -85,7 +85,7 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
       <Callout tone="neutral" icon={<ShieldCheck size={16} />}>
         <strong>隐私边界</strong>
         <span>
-          核心监控纯本地、只读；没有账号，也没有遥测。唯一会联网的是 PetDex 形象库，而且只在你主动打开它时。
+          PingPet 完全不联网，只读取你电脑上的本地记录。
         </span>
       </Callout>
 

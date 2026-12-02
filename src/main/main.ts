@@ -13,7 +13,8 @@ import {
   revealImportedPacksFolder,
   savePetImageFromDataUrl
 } from './petPacks/importPetPack'
-import { fetchPetdexList, installPetdexPet } from './petPacks/petdexApi'
+import { runPetdexCleanupMigration } from './petPacks/petdexCleanupMigration'
+import { importedPacksRoot, legacyPetdexImportedRoot } from './petPacks/paths'
 import type {
   AgentEventKind,
   AgentMonitorEvent,
@@ -603,6 +604,23 @@ function syncAgentMonitor(): void {
 
 // ---------- 设置与副作用 ----------
 
+function runStartupPetMigration(): void {
+  try {
+    const cleaned = runPetdexCleanupMigration({
+      legacyPetdexRoot: legacyPetdexImportedRoot(),
+      importedPacksRoot: importedPacksRoot(),
+      selectedPetId: getSettings().selectedPetId,
+      fallbackPetId: FALLBACK_PET_ID,
+      hasPetById: (petId) => Boolean(findPetInCatalog(petId))
+    })
+    if (cleaned.fallbackApplied && cleaned.selectedPetId !== getSettings().selectedPetId) {
+      patchSettings({ selectedPetId: cleaned.selectedPetId })
+    }
+  } catch {
+    // 迁移失败不能影响启动，后续仍按当前配置继续运行。
+  }
+}
+
 function applySettings(partial: Partial<Settings>): Snapshot {
   const before = getSettings()
   const next = patchSettings(partial)
@@ -697,48 +715,6 @@ function quit(): void {
   app.quit()
 }
 
-/**
- * v0.4：处理 deskpet:// 协议唤起。支持 deskpet://install?url=<zip>&name=<显示名>
- * —— 网页点「导入到 DeskPet」时触发，唤起本 App 后台下载安装那只宠物。
- * 安全：只接受 https 的 zip 地址；只处理 install 动作，其余静默忽略。
- */
-function handleDeskpetUrl(rawUrl: string): void {
-  debugLaunch(`deskpet url: ${rawUrl}`)
-  let parsed: URL
-  try {
-    parsed = new URL(rawUrl)
-  } catch {
-    return
-  }
-  if (parsed.protocol !== 'deskpet:') return
-  // host 或 pathname 可能是 install（deskpet://install?… 解析后 host='install'）
-  const action = parsed.host || parsed.pathname.replace(/^\/+/, '')
-  if (action !== 'install') return
-
-  const zipUrl = parsed.searchParams.get('url') || ''
-  const name = parsed.searchParams.get('name') || ''
-  if (!/^https:\/\//.test(zipUrl)) {
-    debugLaunch('deskpet install: url not https, ignored')
-    return
-  }
-
-  void installPetdexPet(zipUrl, name).then((result) => {
-    if (result.ok) {
-      applySettings({ selectedPetId: result.slug })
-      openSettings()
-      sendBubble(`已装上「${result.name}」🎉`, 'happy', AGENT_TERMINAL_BUBBLE_MS)
-    } else {
-      openSettings()
-      sendBubble(`装宠物失败：${result.error}`, 'failed', AGENT_TERMINAL_BUBBLE_MS)
-    }
-  })
-}
-
-/** 从一批启动/命令行参数里挑出 deskpet:// URL（Windows/Linux 冷启动走命令行参数） */
-function extractDeskpetUrl(argv: string[]): string | null {
-  return argv.find((a) => a.startsWith('deskpet://')) ?? null
-}
-
 function buildQuickAccessMenu(): Menu {
   return Menu.buildFromTemplate([
     { label: '设置…', click: openSettings },
@@ -821,30 +797,8 @@ function registerIpc(): void {
       applySettings({ selectedPetId: res.petId })
       return { kind: 'pack', snapshot: buildSnapshot(), petId: res.petId }
     }
-    if (res.kind === 'petdex') {
-      // v0.4：PetDex 宠物已导入完成：切到它并回传快照
-      applySettings({ selectedPetId: res.slug })
-      return { kind: 'petdex', snapshot: buildSnapshot(), slug: res.slug, name: res.name }
-    }
     // image / canceled / error 原样透传（图片分支由渲染进程继续抠图 + savePetImage）
     return res
-  })
-
-  // v0.4：在线形象库——拉全量列表（联网，用户主动触发）
-  ipcMain.handle(IPC.FetchPetdexList, (event) => {
-    requireTrustedSender(event)
-    return fetchPetdexList()
-  })
-
-  // v0.4：一键下载安装某只 PetDex 宠物，装完切到它并回传快照
-  ipcMain.handle(IPC.InstallPetdexPet, async (event, zipUrl: unknown, displayName: unknown) => {
-    requireTrustedSender(event)
-    if (typeof zipUrl !== 'string' || !/^https:\/\//.test(zipUrl)) {
-      return { result: { ok: false, error: '无效的下载地址' }, snapshot: buildSnapshot() }
-    }
-    const result = await installPetdexPet(zipUrl, typeof displayName === 'string' ? displayName : '')
-    if (result.ok) applySettings({ selectedPetId: result.slug })
-    return { result, snapshot: buildSnapshot() }
   })
 
   // v0.3：导入皮肤包（弹目录选择框 → 校验 → 复制 → 选中新宠物）
@@ -884,7 +838,7 @@ function registerIpc(): void {
     }
   )
 
-  // v0.3：删除已导入皮肤包（只允许删 imported；删的是当前宠物则回落 dango）
+  // v0.3：删除已导入皮肤包（只允许删 imported；删的是当前宠物则回落默认内置）
   ipcMain.handle(IPC.DeleteImportedPetPack, (event, petId: unknown): Snapshot => {
     requireTrustedSender(event)
     if (typeof petId !== 'string') return buildSnapshot()
@@ -892,7 +846,7 @@ function registerIpc(): void {
     const target = findPetInCatalog(petId)
     if (!target || target.source !== 'imported') return buildSnapshot()
     deleteImportedPack(petId)
-    // 若删掉的正是当前选中宠物，切回 dango
+    // 若删掉的正是当前选中宠物，切回默认内置
     if (getSettings().selectedPetId === petId) {
       applySettings({ selectedPetId: FALLBACK_PET_ID })
     } else {
@@ -1012,28 +966,7 @@ if (!app.requestSingleInstanceLock()) {
   debugLaunch('single instance lock acquired')
   registerNavigationGuards()
 
-  // v0.4：注册 deskpet:// 协议（dev 下需带 process.execPath + 脚本路径才能正确回调）
-  if (process.defaultApp && process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('deskpet', process.execPath, [require('node:path').resolve(process.argv[1])])
-  } else {
-    app.setAsDefaultProtocolClient('deskpet')
-  }
-
-  // macOS：App 已运行时，点 deskpet:// 链接走这里
-  app.on('open-url', (event, url) => {
-    event.preventDefault()
-    if (app.isReady()) handleDeskpetUrl(url)
-    else app.once('ready', () => handleDeskpetUrl(url))
-  })
-
-  app.on('second-instance', (_event, argv) => {
-    // Windows/Linux：第二实例的命令行参数里可能带 deskpet:// URL
-    const url = extractDeskpetUrl(argv)
-    if (url) {
-      if (app.isReady()) handleDeskpetUrl(url)
-      else app.once('ready', () => handleDeskpetUrl(url))
-      return
-    }
+  app.on('second-instance', () => {
     if (app.isReady()) openSettings()
     else app.once('ready', openSettings)
   })
@@ -1050,11 +983,8 @@ if (!app.requestSingleInstanceLock()) {
     debugLaunch('app ready')
     // 清掉已下线功能留在 config.json 里的旧字段（含 AI 总结的加密 API Key）
     purgeLegacySettings()
+    runStartupPetMigration()
     registerIpc()
-
-    // v0.4：冷启动时命令行里可能带 deskpet:// URL（Windows/Linux；macOS 走 open-url）
-    const coldUrl = extractDeskpetUrl(process.argv)
-    if (coldUrl) setTimeout(() => handleDeskpetUrl(coldUrl), 800)
 
     const saved = getSettings().petPosition
     const position = saved ? clampToWorkArea(saved, getSettings().petScale) : defaultPetPosition()

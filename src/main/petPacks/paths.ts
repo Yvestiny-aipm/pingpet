@@ -1,5 +1,4 @@
 import { app } from 'electron'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 /**
@@ -25,27 +24,19 @@ export function importedPacksRoot(): string {
   return join(app.getPath('userData'), 'pet-packs', 'imported')
 }
 
-/**
- * v0.4：PetDex / Codex 宠物库目录（`~/.codex/pets`）。
- * 用户用 `npx petdex install <名字>` 装的宠物会落在这里；我们只读扫描、自动纳入 catalog，
- * 从而免费复用整个 PetDex 社区生态（几千只 spritesheet 宠物）。
- */
-export function codexPetsRoot(): string {
-  return join(homedir(), '.codex', 'pets')
-}
-
-/**
- * v0.4：我们自己管理的 PetDex 格式宠物目录（userData/pet-packs/petdex）。
- * 用户在 App 内导入 zip/文件夹、或从在线库一键安装的 spritesheet 宠物落在这里
- * （不往 ~/.codex/pets 里写——那是 PetDex CLI 的地盘，我们只读它）。
- */
-export function petdexImportedRoot(): string {
+/** v0.4（兼容目录）：旧版本导入的 spritesheet 目录（userData/pet-packs/petdex）。 */
+export function legacyPetdexImportedRoot(): string {
   return join(app.getPath('userData'), 'pet-packs', 'petdex')
 }
 
-/** 某个已导入 PetDex 宠物的目录 */
-export function petdexImportedDir(slug: string): string {
-  return join(petdexImportedRoot(), slug)
+/** v0.5：当前版本管理的 spritesheet 目录（userData/pet-packs/sprites）。 */
+export function spriteImportedRoot(): string {
+  return join(app.getPath('userData'), 'pet-packs', 'sprites')
+}
+
+/** 某个已导入 spritesheet 宠物的目录 */
+export function spriteImportedDir(slug: string): string {
+  return join(spriteImportedRoot(), slug)
 }
 
 /** 某个已导入皮肤包的目录 */

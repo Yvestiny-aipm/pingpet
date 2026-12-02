@@ -287,7 +287,7 @@ describe('一口气写入的短回合', () => {
       {
         codex: { enabled: false, envs: [] },
         claude: { enabled: false, envs: [] },
-        cursor: { enabled: true, envs: ['desktop'] },
+        cursor: { enabled: true, envs: ['desktop', 'terminal'] },
         grok: { enabled: false, envs: [] }
       },
       { now: () => Date.now(), onEvent: (e) => dispatched.push(e), isCursorRunning: () => undefined }
@@ -338,11 +338,18 @@ describe('一口气写入的短回合', () => {
     const p = project('proj-a')
     session(p, 'sid-1', quickTurn(Date.now() - 60 * 60_000, '很久前的问题'))
     const monitor = cursorMonitor(dispatched)
-    monitor.start() // 首轮 prime：老的一轮只登记
-    monitor.stop()
+    monitor.start()
+    // 手动触发一次首轮扫描作为 prime，避免依赖定时轮询时序。
+    monitor.scanNow()
     session(p, 'sid-1', [...quickTurn(Date.now() - 60 * 60_000, '很久前的问题'), ...quickTurn(Date.now())])
+    // 某些文件系统 mtime 只有秒级精度；同秒内改写会被当成“没变化”而漏扫。
+    // 这里显式推进 mtime，确保第二轮写入一定可见。
+    const path = join(p, 'agent-transcripts', 'sid-1', 'sid-1.jsonl')
+    const future = (Date.now() + 2_000) / 1000
+    utimesSync(path, future, future)
     monitor.scanNow()
     monitor.scanNow()
+    monitor.stop()
     expect(dispatched.filter((e) => e.kind === 'done')).toHaveLength(1)
   })
 

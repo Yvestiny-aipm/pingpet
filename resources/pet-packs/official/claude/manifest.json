@@ -1,0 +1,17 @@
+{
+  "id": "claude",
+  "name": "Claude",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "安静可靠的 Claude",
+  "accentColor": "#7da8ff",
+  "thumbnail": "claude-thumb.png",
+  "states": {
+    "idle": "claude.png",
+    "happy": "claude.png",
+    "sleepy": "claude.png",
+    "attention": "claude.png",
+    "thinking": "claude.png",
+    "failed": "claude.png"
+  }
+}

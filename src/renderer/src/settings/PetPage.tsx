@@ -1,11 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
 import {
   Check,
-  ChevronRight,
   Eye,
   EyeOff,
   FolderOpen,
-  Globe2,
   Pencil,
   Plus,
   Trash2
@@ -46,7 +44,6 @@ export interface PetPageProps {
   onReveal: () => void
   onRename: (pet: PetDefinition) => void
   onDelete: (pet: PetDefinition) => void
-  onOpenGallery: () => void
   onToggleVisible: () => void
 }
 
@@ -131,7 +128,7 @@ export default function PetPage(props: PetPageProps): JSX.Element {
       <section className="pp-section">
         <SectionHead
           title="形象库"
-          hint={`官方内置、一张图导入、皮肤包和 PetDex 形象都收在这里。共 ${pets.length} 个，其中 ${importedCount} 个已导入。`}
+          hint={`官方内置、一张图导入和本地皮肤包都收在这里。共 ${pets.length} 个，其中 ${importedCount} 个已导入。`}
           action={<span className="pp-count">{filtered.length} / {pets.length}</span>}
         />
 
@@ -226,19 +223,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
             </button>
           </div>
         )}
-      </section>
-
-      <section className="pp-gallery-banner">
-        <div className="pp-gallery-banner__icon">
-          <Globe2 size={20} />
-        </div>
-        <div className="pp-gallery-banner__copy">
-          <strong>3400+ 社区形象，来自 PetDex</strong>
-          <span>角色、生物、物件都有。看中哪只，点一下就能装进桌面。</span>
-        </div>
-        <Button variant="secondary" icon={<ChevronRight size={15} />} onClick={props.onOpenGallery}>
-          去逛逛
-        </Button>
       </section>
 
       <section className="pp-section" ref={sizeRef}>

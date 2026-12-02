@@ -3,12 +3,12 @@ import { basename, extname, join } from 'node:path'
 import { dialog, shell } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { readAndValidateManifest } from './manifest'
-import { importPetdexFromDir, importPetdexFromZip } from './importPetdexPack'
+import { importSpriteFromDir, importSpriteFromZip } from './importSpritePack'
 import {
-  codexPetsRoot,
   importedPackDir,
   importedPacksRoot,
-  petdexImportedDir
+  legacyPetdexImportedRoot,
+  spriteImportedDir
 } from './paths'
 
 /**
@@ -40,13 +40,11 @@ export function importPetPackFromDialog(parent?: BrowserWindow): ImportResult {
  * v0.3.3 统一「导入皮肤」入口的结果。
  *  - kind:'image'：用户选了一张图 → 返回 dataUrl 交渲染进程（可选抠背景）再 savePetImage
  *  - kind:'pack' ：用户选了我们的 manifest 皮肤包文件夹 → 已在 main 侧导入完成
- *  - kind:'petdex'：v0.4 用户选了 PetDex 格式（zip 或含 spritesheet 的文件夹）→ 已导入完成
  *  - kind:'canceled' / kind:'error'
  */
 export type PickSkinResult =
   | { kind: 'image'; dataUrl: string; ext: string; name: string }
   | { kind: 'pack'; petId: string }
-  | { kind: 'petdex'; slug: string; name: string }
   | { kind: 'canceled' }
   | { kind: 'error'; error: string }
 
@@ -61,7 +59,7 @@ export function pickSkinFromDialog(parent?: BrowserWindow): PickSkinResult {
     properties: ['openFile', 'openDirectory'],
     buttonLabel: '导入',
     message:
-      '选一张 PNG / WebP / SVG 图片，或一个皮肤包 / PetDex 宠物（文件夹或 .zip 都行）\n（选文件夹时单击选中它、再点“导入”，不要双击进入）'
+      '选一张 PNG / WebP / SVG 图片，或一个本地皮肤包（文件夹或 .zip 都行）\n（选文件夹时单击选中它、再点“导入”，不要双击进入）'
   })
   if (!picked || picked.length === 0) return { kind: 'canceled' }
   const p = picked[0]
@@ -74,10 +72,10 @@ export function pickSkinFromDialog(parent?: BrowserWindow): PickSkinResult {
   }
 
   if (isDir) {
-    // 文件夹：先看是不是 PetDex 格式（有 spritesheet），是就走 PetDex；否则走我们的 manifest 皮肤包
-    if (looksLikePetdexDir(p)) {
-      const res = importPetdexFromDir(p)
-      if (res.ok) return { kind: 'petdex', slug: res.slug, name: res.name }
+    // 文件夹：先看是不是 spritesheet 包（有 spritesheet），是就走 spritesheet 导入；否则走 manifest 皮肤包
+    if (looksLikeSpriteDir(p)) {
+      const res = importSpriteFromDir(p)
+      if (res.ok) return { kind: 'pack', petId: res.petId }
       return { kind: 'error', error: res.error }
     }
     const res = importPetPackFromDir(p)
@@ -85,11 +83,11 @@ export function pickSkinFromDialog(parent?: BrowserWindow): PickSkinResult {
     return { kind: 'error', error: res.error }
   }
 
-  // 文件：zip → PetDex 包；图片 → 单图抠图流程
+  // 文件：zip → spritesheet 包；图片 → 单图抠图流程
   const ext = extname(p).toLowerCase()
   if (ext === '.zip') {
-    const res = importPetdexFromZip(p)
-    if (res.ok) return { kind: 'petdex', slug: res.slug, name: res.name }
+    const res = importSpriteFromZip(p)
+    if (res.ok) return { kind: 'pack', petId: res.petId }
     return { kind: 'error', error: res.error }
   }
   const img = readImageFileAsDataUrl(p)
@@ -97,8 +95,8 @@ export function pickSkinFromDialog(parent?: BrowserWindow): PickSkinResult {
   return { kind: 'image', dataUrl: img.dataUrl, ext: img.ext, name: img.name }
 }
 
-/** 一个文件夹是不是 PetDex 格式（含 spritesheet 精灵图，或单层子目录里有） */
-function looksLikePetdexDir(dir: string): boolean {
+/** 一个文件夹是不是 spritesheet 皮肤包（含 spritesheet 精灵图，或单层子目录里有） */
+function looksLikeSpriteDir(dir: string): boolean {
   const names = ['spritesheet.webp', 'spritesheet.png', 'sprite.webp', 'sprite.png']
   if (names.some((n) => existsSync(join(dir, n)))) return true
   // 单层子目录兜底（zip 解出来常带一层根目录）
@@ -303,13 +301,13 @@ export function importPetPackFromDir(srcDir: string): ImportResult {
 /** 删除一个已导入皮肤包（只按 id 删 imported 目录下的） */
 export function deleteImportedPack(petId: string): { ok: true } | { ok: false; error: string } {
   // id 安全性：只允许字母/数字/-/_（不含 . / \ 等），防路径穿越删到别处。
-  // 放宽长度到 80、允许大写——PetDex 的 slug 可能较长或含大写。
+  // 放宽长度到 80、允许大写。
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(petId)) {
     return { ok: false, error: '非法的皮肤包 id' }
   }
-  // v0.4：宠物可能落在三处目录之一——我们的图片导入包、PetDex 导入包、PetDex CLI 目录。
-  // 逐个删（哪个存在删哪个），确保 spritesheet 宠物也能删掉。
-  const dirs = [importedPackDir(petId), petdexImportedDir(petId), join(codexPetsRoot(), petId)]
+  // 宠物可能落在两处目录之一：manifest 包目录或 spritesheet 包目录。
+  // 兼容清理 legacy petdex 目录。
+  const dirs = [importedPackDir(petId), spriteImportedDir(petId), join(legacyPetdexImportedRoot(), petId)]
   let removedAny = false
   try {
     for (const dir of dirs) {

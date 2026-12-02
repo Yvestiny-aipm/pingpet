@@ -18,7 +18,7 @@ function agentMonitoringDefaults(): AgentMonitoringSettings {
 
 export const DEFAULT_SETTINGS: Settings = {
   ...agentMonitoringDefaults(),
-  selectedPetId: 'dango',
+  selectedPetId: 'naibao',
   petScale: 1,
   bubblesEnabled: true,
   bubbleFrequencySeconds: 180,
@@ -102,7 +102,7 @@ export const CODEX_OBSERVATION_STALE_AFTER_MS = 120_000
 
 /**
  * 宠物窗口固定尺寸（pt）。
- * 放大到 600×600，宠物居中，四周留出足够空间让气泡在最大距离处 360° 自由定位
+ * 继续使用 600×600：宠物本体居中，四周留出足够空间让气泡在最大距离处 360° 自由定位
  * （气泡最远 = BUBBLE_MAX_DISTANCE + 半个气泡宽 ≈ 180+110 = 290，需 ≥290 半径）；
  * 缩放只在窗口内部用 CSS 完成，避免气泡出现时窗口尺寸抖动。
  */
@@ -111,8 +111,9 @@ export const PET_WINDOW = { width: 600, height: 600 } as const
 /** 宠物本体（缩放前 140×140）在窗口内的中心点，居中 */
 export const PET_CENTER = { x: PET_WINDOW.width / 2, y: PET_WINDOW.height / 2 } as const
 
-/** 宠物本体基准尺寸（缩放前，方形）*/
-export const PET_BODY_SIZE = 140
+/** 宠物本体基准尺寸（缩放前，4:5 竖图容器） */
+export const PET_BODY_WIDTH = 160
+export const PET_BODY_HEIGHT = 200
 
 export const PET_SCALE_MIN = 0.7
 export const PET_SCALE_MAX = 1.5

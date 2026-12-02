@@ -170,11 +170,10 @@ export type PetSource = 'official' | 'imported'
 
 /**
  * 宠物渲染类型。
- * - svg：v0.1 的内置 React SVG 组件（团子/布丁/墨墨）
- * - image-pack：v0.3 皮肤包，用 <img> 渲染各状态对应的图片素材
+ * - image-pack：静态图片包，用 <img> 渲染各状态对应的图片素材
  * - spritesheet：v0.4 兼容 PetDex / Codex 宠物格式，一张精灵图切帧逐帧动画
  */
-export type PetKind = 'svg' | 'image-pack' | 'spritesheet'
+export type PetKind = 'image-pack' | 'spritesheet'
 
 /**
  * v0.4：spritesheet 宠物的帧规格 + 状态→行映射（兼容 PetDex / Codex 宠物格式）。
@@ -193,10 +192,9 @@ export interface SpriteSheetSpec {
 }
 
 /**
- * 宠物元数据。
- * v0.1 只有 `kind:'svg'` 的内置宠物；v0.3 起兼容 `kind:'image-pack'` 皮肤包。
- * 对 image-pack：`thumbnailUrl`/`states` 里存的是主进程用 pathToFileURL 生成的 file:// URL，
- * 不是裸文件路径（渲染进程不得接触真实路径）。states 至少含 idle，其余可缺、按规则 fallback。
+ * 宠物元数据。对 image-pack：`thumbnailUrl`/`states` 里存的是主进程用 pathToFileURL
+ * 生成的 file:// URL，不是裸文件路径（渲染进程不得接触真实路径）。
+ * states 至少含 idle，其余可缺、按规则 fallback。
  */
 export interface PetDefinition {
   id: string
@@ -206,9 +204,9 @@ export interface PetDefinition {
   source: PetSource
   accentColor: string
   description: string
-  /** image-pack 的缩略图 file:// URL（svg 内置宠物为 undefined，用组件自渲染） */
+  /** image-pack 的缩略图 file:// URL */
   thumbnailUrl?: string
-  /** image-pack 各状态素材的 file:// URL 映射（svg 内置宠物为 undefined） */
+  /** image-pack 各状态素材的 file:// URL 映射 */
   states?: Partial<Record<PetState, string>>
   /** v0.4：spritesheet 宠物的帧规格（仅 kind==='spritesheet' 时存在） */
   sprite?: SpriteSheetSpec
@@ -236,30 +234,8 @@ export type PickPetImageResult =
 export type PickSkinResult =
   | { kind: 'image'; dataUrl: string; ext: string; name: string }
   | { kind: 'pack'; snapshot: Snapshot; petId: string }
-  | { kind: 'petdex'; snapshot: Snapshot; slug: string; name: string }
   | { kind: 'canceled' }
   | { kind: 'error'; error: string }
-
-/**
- * v0.4：在线形象库（PetDex）。这是唯一联网的功能，用户主动触发；核心监控始终纯本地。
- */
-export interface PetdexListItem {
-  slug: string
-  displayName: string
-  kind: string // 'creature' | 'character' | …
-  author: string
-  spritesheetUrl: string // 预览图（一张 8×9 精灵图，渲染层截首帧当缩略图）
-  zipUrl: string
-}
-
-export type PetdexListResult =
-  | { ok: true; total: number; pets: PetdexListItem[] }
-  | { ok: false; error: string }
-
-/** 一键安装 PetDex 宠物的结果；成功后附最新快照供 UI 刷新 */
-export type PetdexInstallResult =
-  | { ok: true; slug: string; name: string }
-  | { ok: false; error: string }
 
 /** 主进程推给渲染进程的完整快照 */
 /**
@@ -352,9 +328,6 @@ export const IPC = {
   ClearMonitorLog: 'pet:clear-monitor-log',
   // v0.3.3：合并后的「导入皮肤」——一个入口同时接受图片 / 皮肤包文件夹
   PickSkin: 'pet:pick-skin',
-  // v0.4：在线形象库（PetDex）——拉列表 + 一键安装
-  FetchPetdexList: 'pet:petdex-list',
-  InstallPetdexPet: 'pet:petdex-install',
   // v0.3：皮肤包导入 / 删除 / 打开导入目录
   ImportPetPack: 'pet:import-pack',
   // v0.3.1：单图导入两段式（渲染进程中间抠图）——先选图拿数据，再存抠好的图
@@ -407,13 +380,6 @@ export interface PetApi {
   clearMonitorLog(): void
   /** v0.3.3：合并入口——一个对话框选图片或皮肤包文件夹，按类型自动分流 */
   pickSkin(): Promise<PickSkinResult>
-  /** v0.4：拉取在线形象库（PetDex）全量列表；联网、用户主动触发 */
-  fetchPetdexList(): Promise<PetdexListResult>
-  /** v0.4：从在线库一键下载安装某只宠物；返回结果 + 新快照 */
-  installPetdexPet(
-    zipUrl: string,
-    displayName: string
-  ): Promise<{ result: PetdexInstallResult; snapshot: Snapshot }>
   /** v0.3：弹目录选择框导入皮肤包文件夹；取消返回 { ok:false, canceled:true } */
   importPetPack(): Promise<ImportPetPackResult>
   /** v0.3.1：单图导入第一步——弹框选图，返回 dataUrl 给渲染进程抠图；不落盘 */

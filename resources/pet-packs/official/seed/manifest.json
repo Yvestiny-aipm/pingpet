@@ -1,0 +1,17 @@
+{
+  "id": "seed",
+  "name": "seed",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "把想法慢慢养大的 seed",
+  "accentColor": "#5f8fff",
+  "thumbnail": "seed-thumb.png",
+  "states": {
+    "idle": "seed.png",
+    "happy": "seed.png",
+    "sleepy": "seed.png",
+    "attention": "seed.png",
+    "thinking": "seed.png",
+    "failed": "seed.png"
+  }
+}

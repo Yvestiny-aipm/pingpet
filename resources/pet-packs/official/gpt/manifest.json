@@ -1,0 +1,17 @@
+{
+  "id": "gpt",
+  "name": "GPT",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "认真听你讲话的 GPT",
+  "accentColor": "#54a3ff",
+  "thumbnail": "gpt-thumb.png",
+  "states": {
+    "idle": "gpt.png",
+    "happy": "gpt.png",
+    "sleepy": "gpt.png",
+    "attention": "gpt.png",
+    "thinking": "gpt.png",
+    "failed": "gpt.png"
+  }
+}

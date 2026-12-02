@@ -1,0 +1,17 @@
+{
+  "id": "gemini",
+  "name": "Gemini",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "稳稳陪你推进的 Gemini",
+  "accentColor": "#4f8fff",
+  "thumbnail": "gemini-thumb.png",
+  "states": {
+    "idle": "gemini.png",
+    "happy": "gemini.png",
+    "sleepy": "gemini.png",
+    "attention": "gemini.png",
+    "thinking": "gemini.png",
+    "failed": "gemini.png"
+  }
+}

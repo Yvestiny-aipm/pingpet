@@ -1,22 +1,21 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { PETS } from '@shared/pets'
+import { OFFICIAL_PET_IDS } from '@shared/pets'
 import type { PetDefinition, PetSource, PetState } from '@shared/types'
 import { readAndValidateManifest, type ValidatedManifest } from './manifest'
-import { loadPetdexPacksFrom } from './petdexPack'
+import { loadSpritePacksFrom } from './spritePack'
 import {
-  codexPetsRoot,
   importedPacksRoot,
   officialPacksRoot,
-  petdexImportedRoot
+  spriteImportedRoot
 } from './paths'
 
 /**
- * 宠物目录（catalog，v0.3）：把三类来源合成一份 PetDefinition[] 供 snapshot 用。
- *   1. legacy 内置 SVG（团子/布丁/墨墨，来自 shared/pets.ts）
- *   2. 官方 image-pack（resources/pet-packs/official/*）
- *   3. 用户导入 image-pack（userData/pet-packs/imported/*）
+ * 宠物目录（catalog）：把官方内置 + 用户导入合成一份 PetDefinition[] 供 snapshot 用。
+ *   1. 官方 image-pack（resources/pet-packs/official/*，按 OFFICIAL_PET_IDS 固定顺序）
+ *   2. 用户导入 image-pack（userData/pet-packs/imported/*）
+ *   3. 用户导入 spritesheet（userData/pet-packs/sprites/*）
  *
  * 渲染进程不自己扫文件系统，只消费这份 catalog（手册要求）。
  * image-pack 的素材路径一律转成 file:// URL（pathToFileURL），不把裸路径给 renderer。
@@ -71,8 +70,20 @@ function loadPacksFrom(root: string, source: PetSource): PetDefinition[] {
   return pets
 }
 
+function sortOfficialPacks(pets: PetDefinition[]): PetDefinition[] {
+  const order = new Map<string, number>(OFFICIAL_PET_IDS.map((id, idx) => [id, idx]))
+  return [...pets].sort((a, b) => {
+    const ai = order.get(a.id)
+    const bi = order.get(b.id)
+    if (ai !== undefined && bi !== undefined) return ai - bi
+    if (ai !== undefined) return -1
+    if (bi !== undefined) return 1
+    return a.id.localeCompare(b.id)
+  })
+}
+
 /**
- * 构建完整 catalog。去重规则：legacy SVG 优先，官方次之，导入最后；
+ * 构建完整 catalog。去重规则：官方内置优先，导入其后；
  * 同 id 冲突时保留先出现的（避免导入包冒充内置 id）。
  */
 export function getPetCatalog(): PetDefinition[] {
@@ -85,13 +96,10 @@ export function getPetCatalog(): PetDefinition[] {
       result.push(p)
     }
   }
-  push(PETS) // legacy SVG（已带 source:'official'）
-  push(loadPacksFrom(officialPacksRoot(), 'official'))
+  push(sortOfficialPacks(loadPacksFrom(officialPacksRoot(), 'official')))
   push(loadPacksFrom(importedPacksRoot(), 'imported'))
-  // v0.4：我们自己导入/在线库装的 PetDex 宠物（userData/pet-packs/petdex）
-  push(loadPetdexPacksFrom(petdexImportedRoot(), 'imported'))
-  // v0.4：PetDex CLI 装的宠物（~/.codex/pets），只读纳入——复用整个社区生态
-  push(loadPetdexPacksFrom(codexPetsRoot(), 'imported'))
+  // spritesheet 本地皮肤包
+  push(loadSpritePacksFrom(spriteImportedRoot(), 'imported'))
   return result
 }
 

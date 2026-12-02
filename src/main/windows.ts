@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, screen } from 'electron'
-import { PET_BODY_SIZE, PET_CENTER, PET_WINDOW, SCREEN_EDGE_MARGIN } from '@shared/defaults'
+import { PET_BODY_HEIGHT, PET_BODY_WIDTH, PET_CENTER, PET_WINDOW, SCREEN_EDGE_MARGIN } from '@shared/defaults'
 import type { PetPosition, ThemeMode } from '@shared/types'
 
 const rendererDevUrl = process.env['ELECTRON_RENDERER_URL']
@@ -16,12 +16,13 @@ function loadRoute(win: BrowserWindow, hash: 'pet' | 'settings'): void {
 /** 默认落位：让"宠物本体"落在主屏工作区右下角（窗口比本体大很多，需按本体反推窗口坐标） */
 export function defaultPetPosition(): PetPosition {
   const { workArea } = screen.getPrimaryDisplay()
-  const half = PET_BODY_SIZE / 2
+  const halfW = PET_BODY_WIDTH / 2
+  const halfH = PET_BODY_HEIGHT / 2
   // 宠物本体右下角贴近工作区右下角，留 SCREEN_EDGE_MARGIN
   const petRight = workArea.x + workArea.width - SCREEN_EDGE_MARGIN
   const petBottom = workArea.y + workArea.height - SCREEN_EDGE_MARGIN
-  const petCenterX = petRight - half
-  const petCenterY = petBottom - half
+  const petCenterX = petRight - halfW
+  const petCenterY = petBottom - halfH
   return {
     x: Math.round(petCenterX - PET_CENTER.x),
     y: Math.round(petCenterY - PET_CENTER.y)
@@ -33,7 +34,7 @@ export function defaultPetPosition(): PetPosition {
  * 能贴到四边就停（像球撞墙），任何一部分都不越过屏幕边界。
  * 用整块显示器 bounds（不是 workArea），并按可见宠物本体（含缩放）而非透明窗口来算。
  *
- * 可见宠物在窗口内居中（PET_CENTER），缩放后尺寸 = PET_BODY_SIZE * scale，
+ * 可见宠物在窗口内居中（PET_CENTER），缩放后尺寸 = PET_BODY_{WIDTH,HEIGHT} * scale，
  * 以中心为锚点向四周展开。
  */
 export function clampToWorkArea(pos: PetPosition, petScale = 1): PetPosition {
@@ -50,17 +51,19 @@ export function clampToWorkArea(pos: PetPosition, petScale = 1): PetPosition {
   const b = display.bounds
 
   const scale = Number.isFinite(petScale) && petScale > 0 ? petScale : 1
-  const half = (PET_BODY_SIZE * scale) / 2
+  const halfW = (PET_BODY_WIDTH * scale) / 2
+  const halfH = (PET_BODY_HEIGHT * scale) / 2
   // 可见宠物盒相对窗口左上角的上/左边缘偏移（居中布局）
-  const insetLeft = PET_CENTER.x - half
-  const insetTop = PET_CENTER.y - half
-  const visSize = PET_BODY_SIZE * scale
+  const insetLeft = PET_CENTER.x - halfW
+  const insetTop = PET_CENTER.y - halfH
+  const visWidth = PET_BODY_WIDTH * scale
+  const visHeight = PET_BODY_HEIGHT * scale
 
   // 让"可见宠物盒"完整落在显示器内 → 反推窗口左上角坐标的合法范围
   const minX = b.x - insetLeft
-  const maxX = b.x + b.width - insetLeft - visSize
+  const maxX = b.x + b.width - insetLeft - visWidth
   const minY = b.y - insetTop
-  const maxY = b.y + b.height - insetTop - visSize
+  const maxY = b.y + b.height - insetTop - visHeight
 
   // 屏幕比宠物还小的极端情况下，min 可能大于 max，用 min 兜底避免 NaN 方向错乱
   const clamp = (v: number, lo: number, hi: number): number =>

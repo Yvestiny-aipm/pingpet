@@ -1,0 +1,17 @@
+{
+  "id": "zhipu",
+  "name": "智谱",
+  "version": "2.0.0",
+  "author": "PingPet",
+  "description": "稳稳托底的智谱",
+  "accentColor": "#678fff",
+  "thumbnail": "zhipu-thumb.png",
+  "states": {
+    "idle": "zhipu.png",
+    "happy": "zhipu.png",
+    "sleepy": "zhipu.png",
+    "attention": "zhipu.png",
+    "thinking": "zhipu.png",
+    "failed": "zhipu.png"
+  }
+}

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
-  Images,
   MessageCircle,
   Moon,
   PawPrint,
@@ -24,7 +23,6 @@ import { api } from '../api'
 import { removeBackgroundFromDataUrl } from '../removeBackground'
 import AgentPage from './AgentPage'
 import BubblePage from './BubblePage'
-import GalleryPage from './GalleryPage'
 import GeneralPage from './GeneralPage'
 import PetPage from './PetPage'
 import type { PageKey, ToastState } from './types'
@@ -43,7 +41,6 @@ const NAV_GROUPS: ReadonlyArray<{ label: string; items: ReadonlyArray<NavItem> }
     label: '桌面',
     items: [
       { key: 'pet', label: '桌宠', icon: <PawPrint size={17} /> },
-      { key: 'gallery', label: '形象库', icon: <Images size={17} /> },
       { key: 'bubble', label: '陪伴气泡', icon: <MessageCircle size={17} /> }
     ]
   },
@@ -163,7 +160,7 @@ export default function SettingsApp(): JSX.Element {
           notify(picked.error || '导入失败', 'error')
           return
         }
-        if (picked.kind === 'pack' || picked.kind === 'petdex') {
+        if (picked.kind === 'pack') {
           setSnapshot(picked.snapshot)
           notify('新形象已经装好，并切换过去了')
           return
@@ -239,10 +236,6 @@ export default function SettingsApp(): JSX.Element {
   const resetPosition = (): void => {
     void api.resetPetPosition()
     notify('已挪回主屏右下角')
-  }
-
-  const openGallery = (): void => {
-    setPage('gallery')
   }
 
   if (!snapshot) {
@@ -343,16 +336,7 @@ export default function SettingsApp(): JSX.Element {
                 setDialog({ type: 'rename', pet })
               }}
               onDelete={(pet) => setDialog({ type: 'delete', pet })}
-              onOpenGallery={openGallery}
               onToggleVisible={toggleVisible}
-            />
-          )}
-
-          {page === 'gallery' && (
-            <GalleryPage
-              pets={pets}
-              onInstalled={setSnapshot}
-              notify={notify}
             />
           )}
 
