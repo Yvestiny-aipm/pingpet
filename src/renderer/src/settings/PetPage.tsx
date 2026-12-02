@@ -56,7 +56,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
 
   const currentPet =
     pets.find((pet) => pet.id === settings.selectedPetId) ?? pets[0] ?? null
-  const importedCount = pets.filter((pet) => pet.source === 'imported').length
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -79,7 +78,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
     <div className="pp-page">
       <PageHead
         title="我的桌宠"
-        subtitle="挑一只喜欢的小伙伴，让它安静住在你的桌面。"
         actions={
           <Button variant="primary" icon={<Plus size={15} />} loading={props.packBusy} onClick={props.onImport}>
             {props.packBusy ? '导入中' : '导入桌宠'}
@@ -91,7 +89,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
         <section className="pp-hero">
           <div className="pp-hero__copy">
             <h2>{currentPet.name}</h2>
-            <p>{currentPet.description}</p>
             <div className="pp-hero__status">
               <Badge tone="sage" dot>
                 当前正在使用
@@ -128,7 +125,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
       <section className="pp-section">
         <SectionHead
           title="形象库"
-          hint={`官方内置、一张图导入和本地皮肤包都收在这里。共 ${pets.length} 个，其中 ${importedCount} 个已导入。`}
           action={<span className="pp-count">{filtered.length} / {pets.length}</span>}
         />
 
@@ -194,7 +190,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
                     )}
                   </div>
                   <div className="pp-pet-card__name">{pet.name}</div>
-                  <div className="pp-pet-card__desc">{pet.description}</div>
                   {pet.source === 'imported' && (
                     <div
                       className="pp-pet-card__actions"
@@ -228,18 +223,16 @@ export default function PetPage(props: PetPageProps): JSX.Element {
                 <Plus size={22} strokeWidth={1.6} />
               </span>
               <span className="pp-pet-card__name">导入形象</span>
-              <span className="pp-pet-card__desc">一张图或皮肤包</span>
             </button>
           </div>
         )}
       </section>
 
       <section className="pp-section" ref={sizeRef}>
-        <SectionHead title="桌面显示" hint="这些设置会立即作用到桌面上的那只小伙伴。" />
+        <SectionHead title="桌面显示" />
         <Card padded={false} className="pp-settings-card">
           <Row
             title="桌面大小"
-            desc={`${Math.round(displayScale * 100)}% · 缩放只影响宠物本体，不影响气泡位置`}
             control={
               <div className="pp-slider">
                 <span>小</span>
@@ -267,7 +260,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
           />
           <Row
             title="显示桌宠"
-            desc="需要专注时可以暂藏起来。隐藏期间不会弹任何气泡。"
             control={
               <Switch
                 label="显示桌宠"
@@ -278,7 +270,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
           />
           <Row
             title="导入图片时自动去背景"
-            desc="黑底、白底等纯色背景会在本机抠成透明；复杂背景保持原样。"
             control={
               <Switch
                 label="导入图片时自动去背景"
@@ -289,7 +280,6 @@ export default function PetPage(props: PetPageProps): JSX.Element {
           />
           <Row
             title="导入目录"
-            desc="已导入的皮肤包都保存在本机，可以在这里打开查看。"
             control={
               <Button variant="ghost" icon={<FolderOpen size={14} />} onClick={props.onReveal}>
                 在 Finder 中打开

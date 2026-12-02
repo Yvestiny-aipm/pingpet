@@ -87,13 +87,11 @@ export function Card({
 
 export function Row({
   title,
-  desc,
   control,
   icon,
   stacked = false
 }: {
   title: ReactNode
-  desc?: ReactNode
   control?: ReactNode
   icon?: ReactNode
   stacked?: boolean
@@ -103,7 +101,6 @@ export function Row({
       {icon && <span className="pp-row__icon">{icon}</span>}
       <div className="pp-row__copy">
         <div className="pp-row__title">{title}</div>
-        {desc && <div className="pp-row__desc">{desc}</div>}
       </div>
       {control && <div className="pp-row__control">{control}</div>}
     </div>
@@ -112,18 +109,15 @@ export function Row({
 
 export function SectionHead({
   title,
-  hint,
   action
 }: {
   title: string
-  hint?: ReactNode
   action?: ReactNode
 }): JSX.Element {
   return (
     <div className="pp-section-head">
       <div>
         <h2>{title}</h2>
-        {hint && <p>{hint}</p>}
       </div>
       {action}
     </div>
@@ -132,18 +126,15 @@ export function SectionHead({
 
 export function PageHead({
   title,
-  subtitle,
   actions
 }: {
   title: string
-  subtitle?: ReactNode
   actions?: ReactNode
 }): JSX.Element {
   return (
     <header className="pp-page-head">
       <div className="pp-page-head__copy">
         <h1>{title}</h1>
-        {subtitle && <p>{subtitle}</p>}
       </div>
       {actions && <div className="pp-page-head__actions">{actions}</div>}
     </header>
@@ -251,13 +242,11 @@ export function Badge({
 
 export function Dialog({
   title,
-  description,
   children,
   onClose,
   footer
 }: {
   title: string
-  description?: ReactNode
   children?: ReactNode
   onClose: () => void
   footer?: ReactNode
@@ -293,7 +282,6 @@ export function Dialog({
             <X size={15} />
           </button>
         </div>
-        {description && <p className="pp-dialog__desc">{description}</p>}
         {children && <div className="pp-dialog__body">{children}</div>}
         {footer && <div className="pp-dialog__foot">{footer}</div>}
       </div>

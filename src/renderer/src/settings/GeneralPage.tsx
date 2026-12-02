@@ -26,18 +26,13 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
 
   return (
     <div className="pp-page">
-      <PageHead
-        title="通用设置"
-        subtitle="把桌面调成你舒服的样子。所有设置都只保存在本机。"
-        actions={<Badge tone="neutral">v{appVersion}</Badge>}
-      />
+      <PageHead title="通用设置" actions={<Badge tone="neutral">v{appVersion}</Badge>} />
 
       <section className="pp-section">
-        <SectionHead title="桌面" hint="随时让小伙伴回来，或把它挪到顺手的位置。" />
+        <SectionHead title="桌面" />
         <Card padded={false} className="pp-settings-card">
           <Row
             title="显示桌宠"
-            desc="隐藏后桌宠和所有气泡都会消失，Agent 监控仍在后台运行。"
             icon={settings.petVisible ? <Eye size={15} /> : <EyeOff size={15} />}
             control={
               <Switch
@@ -49,7 +44,6 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
           />
           <Row
             title="桌宠位置"
-            desc="挪回主屏右下角的默认位置，并重新收进屏幕内。"
             icon={<Compass size={15} />}
             control={
               <Button variant="ghost" icon={<RotateCcw size={14} />} onClick={props.onResetPosition}>
@@ -59,7 +53,6 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
           />
           <Row
             title="导入目录"
-            desc="在 Finder 里查看已导入的皮肤包，删除或备份都可以。"
             icon={<FolderOpen size={15} />}
             control={
               <Button variant="ghost" onClick={props.onReveal}>
@@ -71,11 +64,10 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
       </section>
 
       <section className="pp-section">
-        <SectionHead title="版本" hint="PingPet 不会自己联网检查更新，新版本请到官网或 GitHub Releases 下载。" />
+        <SectionHead title="版本" />
         <Card padded={false} className="pp-settings-card">
           <Row
             title="当前版本"
-            desc="yvestiny-aipm.github.io/pingpet"
             icon={<Download size={15} />}
             control={<span className="pp-version">v{appVersion}</span>}
           />
@@ -95,7 +87,6 @@ export default function GeneralPage(props: GeneralPageProps): JSX.Element {
           <img src={logoUrl} alt="" className="pp-about__logo" />
           <div className="pp-about__copy">
             <h3>PingPet</h3>
-            <p>一个安静住在桌面上的小伙伴。替你盯着 AI，忙时绝不打扰。</p>
             <div className="pp-about__meta">
               <span>v{appVersion}</span>
               <span>macOS · Apple Silicon</span>

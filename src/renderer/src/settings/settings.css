@@ -208,13 +208,6 @@ body[data-route='settings'] #root {
   line-height: 1.1;
 }
 
-.pp-brand span {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  color: var(--pp-faint);
-}
-
 .pp-nav {
   display: flex;
   flex-direction: column;
@@ -458,14 +451,6 @@ body[data-theme='dark'] .pp-theme-toggle button.is-active {
   color: var(--pp-ink);
 }
 
-.pp-page-head__copy > p {
-  margin: 7px 0 0;
-  max-width: 580px;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--pp-muted);
-}
-
 .pp-page-head__actions {
   display: flex;
   align-items: center;
@@ -657,14 +642,6 @@ body[data-theme='dark'] .pp-switch.is-on {
   line-height: 1.35;
 }
 
-.pp-row__desc {
-  margin-top: 3px;
-  max-width: 470px;
-  font-size: 11px;
-  line-height: 1.55;
-  color: var(--pp-muted);
-}
-
 .pp-row__control {
   display: flex;
   align-items: center;
@@ -696,13 +673,6 @@ body[data-theme='dark'] .pp-switch.is-on {
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--pp-ink);
-}
-
-.pp-section-head p {
-  margin: 4px 0 0;
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--pp-muted);
 }
 
 .pp-count {
@@ -934,14 +904,6 @@ body[data-theme='dark'] .pp-segmented__item.is-active {
   white-space: nowrap;
 }
 
-.pp-hero__copy > p {
-  margin: 8px 0 0;
-  max-width: 420px;
-  font-size: 11.5px;
-  line-height: 1.55;
-  color: var(--pp-muted);
-}
-
 .pp-hero__status {
   display: flex;
   align-items: center;
@@ -1110,17 +1072,6 @@ body[data-theme='dark'] .pp-hero__pet {
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--pp-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pp-pet-card__desc {
-  margin-top: 2px;
-  max-width: 100%;
-  font-size: 9.5px;
-  line-height: 1.4;
-  color: var(--pp-faint);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1373,27 +1324,6 @@ body[data-theme='dark'] .pp-hero__pet {
   color: var(--pp-faint);
 }
 
-.pp-anchor-hint {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--pp-line);
-  color: var(--pp-faint);
-}
-
-.pp-anchor-hint svg {
-  flex: none;
-  margin-top: 1px;
-}
-
-.pp-anchor-hint p {
-  margin: 0;
-  font-size: 10px;
-  line-height: 1.6;
-  color: var(--pp-muted);
-}
-
 /* ------------------------------------------------------------------ */
 /* Agent 页                                                             */
 /* ------------------------------------------------------------------ */
@@ -1530,12 +1460,6 @@ body[data-theme='dark'] .pp-hero__pet {
   font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--pp-ink);
-}
-
-.pp-source-card__identity p {
-  margin: 2px 0 0;
-  font-size: 9.5px;
-  color: var(--pp-faint);
 }
 
 .pp-source-card__status {
@@ -1726,14 +1650,6 @@ body[data-theme='dark'] .pp-hero__pet {
   color: var(--pp-faint);
 }
 
-.pp-last-event__hint {
-  margin-top: 11px !important;
-  padding-top: 9px;
-  border-top: 1px solid var(--pp-line);
-  font-size: 9.5px !important;
-  color: var(--pp-faint) !important;
-}
-
 .pp-last-event--empty {
   display: flex;
   align-items: center;
@@ -1759,14 +1675,6 @@ body[data-theme='dark'] .pp-hero__pet {
   letter-spacing: -0.01em;
 }
 
-.pp-disclosure em {
-  margin-left: 8px;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--pp-faint);
-}
-
 .pp-disclosure svg {
   color: var(--pp-faint);
   transition: transform 170ms var(--pp-ease);
@@ -1790,13 +1698,6 @@ body[data-theme='dark'] .pp-hero__pet {
   font-weight: 650;
 }
 
-.pp-advanced__head p {
-  margin: 5px 0 5px;
-  font-size: 10px;
-  line-height: 1.55;
-  color: var(--pp-muted);
-}
-
 .pp-dev-tools {
   margin-top: 7px;
   padding-top: 12px;
@@ -1812,12 +1713,6 @@ body[data-theme='dark'] .pp-hero__pet {
 .pp-dev-tools__head span {
   font-size: 11px;
   font-weight: 600;
-}
-
-.pp-dev-tools__head em {
-  font-style: normal;
-  font-size: 9.5px;
-  color: var(--pp-faint);
 }
 
 .pp-dev-tools__grid {
@@ -2054,13 +1949,6 @@ body[data-theme='dark'] .pp-hero__pet {
   color: var(--pp-ink);
 }
 
-.pp-dialog__desc {
-  margin: 6px 0 0;
-  font-size: 11px;
-  line-height: 1.55;
-  color: var(--pp-muted);
-}
-
 .pp-dialog__body {
   margin-top: 13px;
 }
@@ -2071,12 +1959,6 @@ body[data-theme='dark'] .pp-hero__pet {
   justify-content: flex-end;
   gap: 6px;
   margin-top: 16px;
-}
-
-.pp-dialog__hint {
-  margin: 8px 0 0;
-  font-size: 9.5px;
-  color: var(--pp-faint);
 }
 
 @keyframes pp-fade-in {

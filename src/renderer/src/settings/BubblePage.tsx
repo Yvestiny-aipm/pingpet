@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Compass, MessageCircle, RotateCcw } from 'lucide-react'
+import { Compass, RotateCcw } from 'lucide-react'
 import {
   BUBBLE_DEFAULT_ANGLE_DEG,
   BUBBLE_DEFAULT_DISTANCE
@@ -66,10 +66,7 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
 
   return (
     <div className="pp-page">
-      <PageHead
-        title="陪伴气泡"
-        subtitle="偶尔说一句，平时安静陪着。和 Agent 的工作提醒是两套独立的气泡。"
-      />
+      <PageHead title="陪伴气泡" />
 
       <section className="pp-bubble-preview">
         <div className="pp-bubble-preview__stage">
@@ -99,7 +96,6 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
       <Card padded={false} className="pp-settings-card">
         <Row
           title="偶尔冒出小气泡"
-          desc="关闭后桌宠完全安静，只保留 Agent 停机提醒。"
           control={
             <Switch
               label="陪伴气泡"
@@ -110,7 +106,6 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
         />
         <Row
           title="出现频率"
-          desc="间隔会上下浮动 35%，最短不低于 15 秒。"
           control={
             <Segmented
               options={frequencyOptions}
@@ -125,7 +120,6 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
       <section className="pp-section">
         <SectionHead
           title="气泡位置"
-          hint="选中一个方向，或直接在桌面上拖动真实气泡，松手后会自动记住。"
           action={
             <Button variant="ghost" icon={<RotateCcw size={14} />} onClick={resetAnchor}>
               恢复默认
@@ -156,13 +150,6 @@ export default function BubblePage({ pet, settings, onPatch }: BubblePageProps):
             <span className="pp-anchor-distance">
               距离 {Math.round(anchor.distance)} px
             </span>
-          </div>
-          <div className="pp-anchor-hint">
-            <MessageCircle size={15} />
-            <p>
-              气泡始终跟着桌宠。贴到屏幕边缘时会自动收拢，不会被裁到屏幕外面。
-              也可以在桌面上按住气泡直接拖动，位置会保存在本机。
-            </p>
           </div>
         </Card>
       </section>

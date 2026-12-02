@@ -261,7 +261,6 @@ export default function SettingsApp(): JSX.Element {
           <img src={logoUrl} alt="" className="pp-brand__logo" />
           <div>
             <strong>PingPet</strong>
-            <span>桌面小伙伴</span>
           </div>
         </div>
 
@@ -379,7 +378,6 @@ export default function SettingsApp(): JSX.Element {
       {dialog?.type === 'rename' && (
         <Dialog
           title="给形象改个名字"
-          description={`「${dialog.pet.name}」会以新名字显示在形象库里。`}
           onClose={closeDialog}
           footer={
             <>
@@ -406,14 +404,12 @@ export default function SettingsApp(): JSX.Element {
               if (event.key === 'Enter') handleRename()
             }}
           />
-          <p className="pp-dialog__hint">1–30 个字。只改显示名，不动皮肤包目录。</p>
         </Dialog>
       )}
 
       {dialog?.type === 'delete' && (
         <Dialog
           title="删除这个形象？"
-          description={`「${dialog.pet.name}」的皮肤包会从本机删除，这个操作不能撤销。`}
           onClose={closeDialog}
           footer={
             <>

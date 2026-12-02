@@ -15,7 +15,6 @@ import {
 import { AGENT_SOURCE_LIST } from '@shared/agents'
 import {
   CODEX_CANDIDATE_SETTING_ITEMS,
-  CODEX_CANDIDATE_SETTINGS_CARD_HINT,
   CODEX_CANDIDATE_SETTINGS_CARD_TITLE,
   type CodexCandidateUiSettingKey
 } from '@shared/codexCandidateSettings'
@@ -125,10 +124,7 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
 
   return (
     <div className="pp-page">
-      <PageHead
-        title="Agent 监控"
-        subtitle="它们干活时安静等待，停下来时再叫你。只读本机会话文件，不上传代码。"
-      />
+      <PageHead title="Agent 监控" />
 
       <div className="pp-agent-summary">
         <div className="pp-agent-summary__main">
@@ -190,7 +186,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
                   <span className="pp-source-card__icon">{SOURCE_ICON[meta.source]}</span>
                   <div>
                     <h3>{meta.label}</h3>
-                    <p>{enabled ? '正在监听本机会话' : '未开启，不会读取任何会话'}</p>
                   </div>
                 </div>
                 <Switch
@@ -259,7 +254,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
       <Card padded={false} className="pp-settings-card">
         <Row
           title="完成提示音"
-          desc="Agent 停下时轻轻响一声「叮咚」。默认关闭，Codex 轮次结束不触发完成音。"
           control={
             <Switch
               label="完成提示音"
@@ -280,7 +274,7 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
       </Callout>
 
       <section className="pp-section">
-        <SectionHead title="最近一次提醒" hint="用来确认监控链路是否正常。" />
+        <SectionHead title="最近一次提醒" />
         <Card>
           {lastEvent ? (
             <div className="pp-last-event">
@@ -310,9 +304,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
                   </span>
                 )}
               </div>
-              <p className="pp-last-event__hint">
-                「这一轮结束」只代表会话停下，不代表整个任务一定完成。
-              </p>
             </div>
           ) : (
             <div className="pp-last-event pp-last-event--empty">
@@ -327,7 +318,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
         <section className="pp-section">
           <SectionHead
             title="监控记录"
-            hint="开发版专用：最近 30 条，重启 PingPet 清空。觉得漏报或误报时，复制给开发者看。"
             action={
               <div className="pp-monitor-log__actions">
                 <Button
@@ -378,10 +368,7 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
           onClick={() => setShowAdvanced((value) => !value)}
           aria-expanded={showAdvanced}
         >
-          <span>
-            高级
-            <em>Codex 实验性提示、开发调试</em>
-          </span>
+          <span>高级</span>
           <ChevronDown size={16} />
         </button>
 
@@ -393,14 +380,12 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
                   {CODEX_CANDIDATE_SETTINGS_CARD_TITLE}
                   <Badge tone="amber">实验</Badge>
                 </h3>
-                <p>{CODEX_CANDIDATE_SETTINGS_CARD_HINT}</p>
               </div>
             </div>
             {CODEX_CANDIDATE_SETTING_ITEMS.map((item) => (
               <Row
                 key={item.key}
                 title={item.title}
-                desc={item.description}
                 control={
                   <Switch
                     label={item.title}
@@ -417,7 +402,6 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
               <div className="pp-dev-tools">
                 <div className="pp-dev-tools__head">
                   <span>开发模拟</span>
-                  <em>仅开发版可见，走真实事件处理链路</em>
                 </div>
                 <div className="pp-dev-tools__grid">
                   {AGENT_SOURCE_LIST.flatMap((meta) =>
