@@ -46,6 +46,18 @@ export interface AgentMonitorOptions {
 }
 
 /** monitor 依赖注入：时间源可注入以便测试；事件回调交给 main 派发副作用 */
+/**
+ * 监控记录（开发版诊断）的原始线索。只说「monitor 这一层发生了什么」，
+ * 真正有没有弹出气泡由 main 在展示环节补记。
+ */
+export type MonitorTrace =
+  | { type: 'primed'; count: number }
+  | { type: 'working_started'; event: AgentMonitorEvent }
+  | { type: 'skipped'; event: AgentMonitorEvent; reason: MonitorSkipReason }
+
+/** monitor 层没交给 onEvent 的原因 */
+export type MonitorSkipReason = 'no_working' | 'freshness' | 'env'
+
 export interface MonitorDeps {
   now(): number
   onEvent(event: AgentMonitorEvent): void
@@ -70,6 +82,8 @@ export interface MonitorDeps {
    * 只用于「最后状态仍是 working，但进程已退出且没写 turn_ended」的强制退出/崩溃场景。
    */
   isCursorRunning?(): boolean | undefined
+  /** 监控记录线索。只读，失败不得影响 onEvent；不注入则不记 */
+  onTrace?(trace: MonitorTrace): void
 }
 
 /** 简易稳定字符串哈希（djb2），用于事件去重 id，不追求密码学强度 */
@@ -121,6 +135,10 @@ export class AgentMonitor {
   private readonly codexShadow: CodexSessionShadow
   private legacyDiagSeq = 0
   private readonly legacyDiagSeen = new Set<string>()
+  /** prime 阶段登记的事件数，供监控记录写一行「已记下 N 条旧记录」 */
+  private primeCount = 0
+  /** 被新鲜度 / 环境过滤掉的终态每秒都会重新扫到：同一条只记一次 */
+  private readonly tracedSkipIds = new Set<string>()
 
   constructor(config: MonitorConfig, deps: MonitorDeps, options: AgentMonitorOptions = {}) {
     this.config = config
@@ -145,6 +163,7 @@ export class AgentMonitor {
     if (!this.anyActive()) return
     // 首轮 prime：把已有旧事件标记为 seen，避免启动后弹一堆历史提醒
     this.primed = false
+    this.primeCount = 0
     this.codexShadow.clear()
     this.lastKindBySession.clear()
     this.lastWorkingEventBySession.clear()
@@ -214,6 +233,8 @@ export class AgentMonitor {
       return
     }
 
+    const wasWorking = this.lastKindBySession.get(event.sessionKey) === 'working'
+
     // 更新 working 记录 & 活跃会话
     if (event.kind === 'working') {
       this.workingSeenAt.set(event.sessionKey, event.timestampMs)
@@ -233,6 +254,7 @@ export class AgentMonitor {
 
     // prime 阶段（首轮扫描）：只登记 seen，不派发，避免历史刷屏
     if (fromScan && !this.primed) {
+      this.primeCount += 1
       if (log && TERMINAL_KINDS.has(event.kind)) {
         log(`SKIP prime: ${event.source}/${event.env}/${event.kind} key=${event.sessionKey}`)
       }
@@ -246,6 +268,7 @@ export class AgentMonitor {
       if (workingAt === undefined) {
         if (log) log(`SKIP no-working: ${event.source}/${event.env}/${event.kind} key=${event.sessionKey}`)
         this.emitLegacyDiagnostic(event, { dispatched: false, ignoredBy: ['no_working'] })
+        this.trace({ type: 'skipped', event, reason: 'no_working' })
         return
       }
     }
@@ -253,6 +276,8 @@ export class AgentMonitor {
     if (log && TERMINAL_KINDS.has(event.kind)) {
       log(`NOTIFY: ${event.source}/${event.env}/${event.kind} key=${event.sessionKey}`)
     }
+    // 只在「从停着变成干活」时记一次，持续干活的每秒心跳不记
+    if (event.kind === 'working' && !wasWorking) this.trace({ type: 'working_started', event })
     this.emitLegacyDiagnostic(event, { dispatched: true, ignoredBy: [] })
     this.lastEvent = event
     this.deps.onEvent(event)
@@ -293,6 +318,15 @@ export class AgentMonitor {
     }
   }
 
+  private trace(t: MonitorTrace): void {
+    if (!this.deps.onTrace) return
+    try {
+      this.deps.onTrace(t)
+    } catch {
+      /* 记录失败不得影响监控 */
+    }
+  }
+
   private markSeen(id: string): void {
     this.seenIds.add(id)
     this.seenOrder.push(id)
@@ -327,6 +361,20 @@ export class AgentMonitor {
         for (const row of annotated) {
           if (row.ignoredBy.length) {
             this.emitLegacyDiagnostic(row.event, { dispatched: false, ignoredBy: row.ignoredBy })
+            // 已经处理过（提醒过）的终态过了新鲜窗口也会被过滤，那不是「没提醒」，不记
+            if (
+              TERMINAL_KINDS.has(row.event.kind) &&
+              !this.seenIds.has(row.event.id) &&
+              !this.tracedSkipIds.has(row.event.id)
+            ) {
+              this.tracedSkipIds.add(row.event.id)
+              if (this.tracedSkipIds.size > AGENT_SEEN_IDS_MAX) this.tracedSkipIds.clear()
+              this.trace({
+                type: 'skipped',
+                event: row.event,
+                reason: row.ignoredBy.includes('env') ? 'env' : 'freshness'
+              })
+            }
           }
         }
       }
@@ -365,6 +413,7 @@ export class AgentMonitor {
       )
     } finally {
       // 首轮结束后解除 prime，之后的新事件才真正提醒
+      if (!this.primed) this.trace({ type: 'primed', count: this.primeCount })
       this.primed = true
     }
 

@@ -24,6 +24,7 @@ import type {
   AgentEnv,
   AgentEventKind,
   AgentSource,
+  MonitorLogEntry,
   MonitoringEnvsKey,
   Settings,
   Snapshot
@@ -80,16 +81,44 @@ function formatTime(ms: number | null): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
+const OUTCOME_LABEL: Record<MonitorLogEntry['outcome'], string> = {
+  notified: '✅ 已提醒',
+  skipped: '⏭ 没提醒',
+  info: ''
+}
+
+function logSourceLabel(entry: MonitorLogEntry): string {
+  if (!entry.source) return 'PingPet'
+  const name = AGENT_SOURCE_LIST.find((meta) => meta.source === entry.source)?.label ?? entry.source
+  return entry.env ? `${name} · ${ENV_LABEL[entry.env]}` : name
+}
+
+function logResult(entry: MonitorLogEntry): string {
+  const label = OUTCOME_LABEL[entry.outcome]
+  if (!entry.note) return label
+  return label ? `${label}：${entry.note}` : entry.note
+}
+
+/** 复制给开发者排查用的纯文本：一行一条，旧的在前 */
+function formatMonitorLog(entries: readonly MonitorLogEntry[]): string {
+  return [...entries]
+    .reverse()
+    .map((e) => [formatTime(e.at), logSourceLabel(e), e.text, logResult(e)].filter(Boolean).join(' | '))
+    .join('\n')
+}
+
 export interface AgentPageProps {
   snapshot: Snapshot
   onPatch: (partial: Partial<Settings>) => void
   onToggleEnv: (key: MonitoringEnvsKey, current: AgentEnv[], env: AgentEnv) => void
   onSimulate: (source: AgentSource, kind: AgentEventKind) => void
+  onClearLog: () => void
+  onNotify: (message: string) => void
 }
 
 export default function AgentPage(props: AgentPageProps): JSX.Element {
-  const { snapshot, onPatch, onToggleEnv, onSimulate } = props
-  const { settings, agent, isPackaged } = snapshot
+  const { snapshot, onPatch, onToggleEnv, onSimulate, onClearLog, onNotify } = props
+  const { settings, agent, isPackaged, monitorLog } = snapshot
   const [showAdvanced, setShowAdvanced] = useState(false)
   const openCount = AGENT_SOURCE_LIST.filter((meta) => settings[meta.enabledKey]).length
   const lastEvent = agent.lastEvent
@@ -293,6 +322,54 @@ export default function AgentPage(props: AgentPageProps): JSX.Element {
           )}
         </Card>
       </section>
+
+      {!isPackaged && (
+        <section className="pp-section">
+          <SectionHead
+            title="监控记录"
+            hint="开发版专用：最近 30 条，重启 PingPet 清空。觉得漏报或误报时，复制给开发者看。"
+            action={
+              <div className="pp-monitor-log__actions">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={monitorLog.length === 0}
+                  onClick={() => {
+                    void navigator.clipboard
+                      .writeText(formatMonitorLog(monitorLog))
+                      .then(() => onNotify(`已复制 ${monitorLog.length} 条监控记录`))
+                      .catch(() => onNotify('复制失败，请重试'))
+                  }}
+                >
+                  复制
+                </Button>
+                <Button size="sm" variant="ghost" disabled={monitorLog.length === 0} onClick={onClearLog}>
+                  清空
+                </Button>
+              </div>
+            }
+          />
+          <Card padded={false}>
+            {monitorLog.length === 0 ? (
+              <div className="pp-last-event pp-last-event--empty">
+                <Radio size={16} />
+                <p>还没有记录。Agent 开始干活或停下时，这里会多一行。</p>
+              </div>
+            ) : (
+              <ol className="pp-monitor-log">
+                {monitorLog.map((entry) => (
+                  <li key={entry.seq} className={`pp-monitor-log__row is-${entry.outcome}`}>
+                    <time>{formatTime(entry.at)}</time>
+                    <span className="pp-monitor-log__source">{logSourceLabel(entry)}</span>
+                    <span className="pp-monitor-log__text">{entry.text}</span>
+                    <span className="pp-monitor-log__result">{logResult(entry)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Card>
+        </section>
+      )}
 
       <section className="pp-section">
         <button

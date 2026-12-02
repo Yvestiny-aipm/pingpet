@@ -98,6 +98,12 @@ let snapshot = {
     lastCheckedAt: now - 1_200,
     error: null
   },
+  monitorLog: [
+    { seq: 4, at: now - 20_000, source: 'cursor', env: 'desktop', text: 'Cursor 这一轮结束了，回去看看', outcome: 'notified' },
+    { seq: 3, at: now - 58_000, source: 'cursor', env: 'desktop', text: '开始干活', outcome: 'info' },
+    { seq: 2, at: now - 95_000, source: 'claude', env: 'terminal', text: 'Claude 出错停下了 ⚠️ · API Error', outcome: 'skipped', note: '没看到它开始干活' },
+    { seq: 1, at: now - 120_000, source: null, env: null, text: '开始监控：已记下 12 条旧记录，不提醒', outcome: 'info' }
+  ],
   isPackaged: false
 }
 
@@ -160,6 +166,7 @@ contextBridge.exposeInMainWorld('petApi', {
   petDragStop: () => undefined,
   setInteractive: () => undefined,
   agentSimulate: () => undefined,
+  clearMonitorLog: () => undefined,
   pickSkin: async () => ({ kind: 'canceled' }),
   fetchPetdexList: async () => petdexList(),
   installPetdexPet: async () => ({ result: { ok: true, slug: 'shiba', name: '柴柴' }, snapshot }),

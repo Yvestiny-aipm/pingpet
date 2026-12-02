@@ -44,6 +44,7 @@ const snapshot = {
     lastCheckedAt: null,
     error: null
   },
+  monitorLog: [],
   isPackaged: false
 }
 
@@ -66,6 +67,7 @@ contextBridge.exposeInMainWorld('petApi', {
   petDragStop: () => undefined,
   setInteractive: () => undefined,
   agentSimulate: () => undefined,
+  clearMonitorLog: () => undefined,
   pickSkin: async () => ({ kind: 'canceled' }),
   fetchPetdexList: async () => ({ ok: true, total: 0, pets: [] }),
   installPetdexPet: async () => ({ result: { ok: false, error: 'demo' }, snapshot }),

@@ -257,12 +257,28 @@ export type PetdexInstallResult =
   | { ok: false; error: string }
 
 /** 主进程推给渲染进程的完整快照 */
+/**
+ * 监控记录的一行（只在开发版记录与展示）。outcome：
+ * notified=弹了提醒；skipped=停下了但没提醒（note 写原因）；info=开始干活 / 启动等过程信息
+ */
+export interface MonitorLogEntry {
+  seq: number
+  at: number
+  source: AgentSource | null
+  env: AgentEnv | null
+  text: string
+  outcome: 'notified' | 'skipped' | 'info'
+  note?: string
+}
+
 export interface Snapshot {
   settings: Settings
   pets: PetDefinition[]
   appVersion: string
   /** v0.2：Agent 监控运行状态 */
   agent: AgentMonitorStatus
+  /** 监控记录：最近 30 条，新的在前；打包版恒为空 */
+  monitorLog: MonitorLogEntry[]
   /** 是否为打包环境（渲染层据此决定是否显示 dev 模拟按钮） */
   isPackaged: boolean
 }
@@ -322,6 +338,8 @@ export const IPC = {
   SetInteractive: 'pet:set-interactive',
   // v0.2：dev 模拟 Agent 事件（走真实事件同一处理链路）
   AgentSimulate: 'pet:agent-simulate',
+  // 开发版监控记录：清空
+  ClearMonitorLog: 'pet:clear-monitor-log',
   // v0.3.3：合并后的「导入皮肤」——一个入口同时接受图片 / 皮肤包文件夹
   PickSkin: 'pet:pick-skin',
   // v0.4：在线形象库（PetDex）——拉列表 + 一键安装
@@ -375,6 +393,8 @@ export interface PetApi {
   setInteractive(interactive: boolean): void
   /** v0.2 dev-only：模拟一条 Agent 事件，走和真实事件相同的处理链路 */
   agentSimulate(source: AgentSource, kind: AgentEventKind): void
+  /** 开发版：清空监控记录 */
+  clearMonitorLog(): void
   /** v0.3.3：合并入口——一个对话框选图片或皮肤包文件夹，按类型自动分流 */
   pickSkin(): Promise<PickSkinResult>
   /** v0.4：拉取在线形象库（PetDex）全量列表；联网、用户主动触发 */

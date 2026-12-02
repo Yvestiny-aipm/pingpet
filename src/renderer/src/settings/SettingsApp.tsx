@@ -366,6 +366,8 @@ export default function SettingsApp(): JSX.Element {
               onPatch={patch}
               onToggleEnv={toggleEnv}
               onSimulate={(source: AgentSource, kind: AgentEventKind) => api.agentSimulate(source, kind)}
+              onClearLog={() => api.clearMonitorLog()}
+              onNotify={notify}
             />
           )}
 

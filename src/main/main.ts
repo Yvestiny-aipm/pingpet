@@ -46,6 +46,7 @@ import {
   IDLE_BUBBLE_LINES
 } from './config'
 import { AgentMonitor } from './agent/monitor'
+import { MonitorLog } from './agent/monitorLog'
 import type { MonitorConfig } from './agent/monitor'
 import {
   isCodexLegacyProtocolComplete,
@@ -186,6 +187,7 @@ function buildSnapshot(): Snapshot {
     pets: getPetCatalog(),
     appVersion: app.getVersion(),
     agent: agentStatus(),
+    monitorLog: monitorLog?.list() ?? [],
     isPackaged: app.isPackaged
   }
 }
@@ -321,6 +323,13 @@ function scheduleIdleBubble(): void {
 // ---------- Agent 监控（v0.2） ----------
 
 let agentMonitor: AgentMonitor | null = null
+/** 监控记录：只在开发版记录（真机测试用），打包版为 null，不记也不展示 */
+const monitorLog: MonitorLog | null = app.isPackaged ? null : new MonitorLog()
+
+/** 监控记录里一行的文案：和气泡说的一样，多行压成一行 */
+function monitorLogText(event: AgentMonitorEvent): string {
+  return buildAgentBubbleText(event).replace(/\n/g, ' · ')
+}
 const codexSilentVisualGate = new CodexSilentVisualGate()
 const cursorProcessProbe = createCursorProcessProbe()
 const codexPartialFailureBubbleGate = new CodexPartialFailureBubbleGate()
@@ -364,8 +373,14 @@ let terminalFlushTimer: ReturnType<typeof setTimeout> | null = null
 function flushTerminalBubbles(): void {
   terminalFlushTimer = null
   const batch = presentableTerminalEvents(pendingTerminals)
+  for (const e of pendingTerminals) {
+    if (!batch.includes(e)) monitorLog?.presented(e, monitorLogText(e), 'skipped', '展示规则不弹')
+  }
   pendingTerminals = []
-  if (batch.length === 0) return
+  if (batch.length === 0) {
+    broadcastSnapshot()
+    return
+  }
 
   // 提示音：非 Codex 的 done 才算完成音。Codex done 不得触发成功完成音。
   const soundOn = getSettings().agentCompletionSoundEnabled
@@ -373,7 +388,9 @@ function flushTerminalBubbles(): void {
 
   if (batch.length === 1) {
     const e = batch[0]
-    sendBubble(buildAgentBubbleText(e), petStateForTerminalEvent(e), AGENT_TERMINAL_BUBBLE_MS, sound)
+    const shown = sendBubble(buildAgentBubbleText(e), petStateForTerminalEvent(e), AGENT_TERMINAL_BUBBLE_MS, sound)
+    monitorLog?.presented(e, monitorLogText(e), shown ? 'notified' : 'skipped', shown ? undefined : '桌宠隐藏中')
+    broadcastSnapshot()
     return
   }
 
@@ -389,7 +406,16 @@ function flushTerminalBubbles(): void {
   if (needN) parts.push(`${needN} 个需要你`)
   if (failN) parts.push(`${failN} 个出错/中断`)
   const text = `${batch.length} 个 Agent 停下来了：${parts.join('，')}`
-  sendBubble(text, petStateForTerminalBatch(batch), AGENT_TERMINAL_BUBBLE_MS, sound)
+  const shown = sendBubble(text, petStateForTerminalBatch(batch), AGENT_TERMINAL_BUBBLE_MS, sound)
+  for (const e of batch) {
+    monitorLog?.presented(
+      e,
+      monitorLogText(e),
+      shown ? 'notified' : 'skipped',
+      shown ? `和另外 ${batch.length - 1} 条合并成一条提醒` : '桌宠隐藏中'
+    )
+  }
+  broadcastSnapshot()
 }
 
 function agentStatus(): AgentMonitorStatus {
@@ -425,6 +451,13 @@ function syncAgentMonitor(): void {
       now: () => Date.now(),
       onEvent: handleAgentEvent,
       isCursorRunning: cursorProcessProbe,
+      onTrace: monitorLog
+        ? (trace) => {
+            monitorLog.fromTrace(trace, monitorLogText)
+            // 启动 / 跳过不会走 onEvent，这里单独刷新设置页
+            if (trace.type !== 'working_started') broadcastSnapshot()
+          }
+        : undefined,
       // 方案 A：只写 source=codex 的旧事件到 codex-legacy.jsonl，避免其他 Agent 被当成 Codex 样本。
       // 旧事件脱敏副本只写本地诊断，在 onEvent 之前记录；失败不影响 handleAgentEvent。
       onLegacyDiagnostic: (draft) => {
@@ -910,6 +943,12 @@ function registerIpc(): void {
   })
 
   // v0.2 dev 模拟：构造一条 Agent 事件走 monitor 的统一处理链路（非扫描来源，不受 prime/终态限制）
+  ipcMain.on(IPC.ClearMonitorLog, (event) => {
+    if (!isTrustedSender(event)) return
+    monitorLog?.clear()
+    broadcastSnapshot()
+  })
+
   ipcMain.on(IPC.AgentSimulate, (event, source: unknown, kind: unknown) => {
     if (!isTrustedSender(event)) return
     if (app.isPackaged) return // 打包环境不提供模拟

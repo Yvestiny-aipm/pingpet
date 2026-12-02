@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import type { AgentEventKind, AgentMonitorEvent } from '@shared/types'
 import { AgentMonitor } from './monitor'
-import type { MonitorConfig } from './monitor'
+import type { MonitorConfig, MonitorTrace } from './monitor'
 
 /**
  * monitor 的派发规则是整个监控链路里最容易被改坏的部分：首轮 prime 只登记不派发、
@@ -320,5 +320,67 @@ describe('Cursor 进程退出兜底', () => {
     clock += 5_000
     monitor.scanNow()
     expect(dispatched.some((e) => e.id.startsWith('cursor:process-exit:'))).toBe(false)
+  })
+})
+
+describe('监控记录线索（onTrace）', () => {
+  let traces: MonitorTrace[]
+
+  beforeEach(() => {
+    traces = []
+    monitor = new AgentMonitor(CONFIG, {
+      now: () => clock,
+      onEvent: (e) => dispatched.push(e),
+      onTrace: (t) => traces.push(t)
+    })
+  })
+
+  it('首轮结束记一行 primed，带登记条数', () => {
+    monitor.start()
+    monitor.stop()
+    expect(traces).toEqual([{ type: 'primed', count: 0 }])
+  })
+
+  it('开始干活只在「从停着变成干活」时记一次，持续干活不刷屏', () => {
+    endPrime()
+    traces = []
+    monitor.ingest(event('working', 's1', 'a'), true)
+    clock += 1_000
+    monitor.ingest(event('working', 's1', 'b'), true)
+    clock += 1_000
+    monitor.ingest(event('done', 's1', 'c'), true)
+    clock += 1_000
+    monitor.ingest(event('working', 's1', 'd'), true)
+    expect(traces.map((t) => t.type)).toEqual(['working_started', 'working_started'])
+  })
+
+  it('没见过 working 的终态记为跳过，原因 no_working', () => {
+    endPrime()
+    traces = []
+    monitor.ingest(event('done'), true)
+    expect(traces).toMatchObject([{ type: 'skipped', reason: 'no_working' }])
+  })
+
+  it('重复扫到同一条已处理事件不再记', () => {
+    endPrime()
+    traces = []
+    const e = event('done')
+    monitor.ingest({ ...e }, true)
+    monitor.ingest({ ...e }, true)
+    expect(traces).toHaveLength(1)
+  })
+
+  it('线索回调抛错不影响派发', () => {
+    monitor = new AgentMonitor(CONFIG, {
+      now: () => clock,
+      onEvent: (e) => dispatched.push(e),
+      onTrace: () => {
+        throw new Error('boom')
+      }
+    })
+    endPrime()
+    monitor.ingest(event('working'), true)
+    monitor.ingest(event('done', 's1', 'x'), true)
+    expect(dispatched.map((e) => e.kind)).toEqual(['working', 'done'])
   })
 })
