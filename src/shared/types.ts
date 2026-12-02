@@ -145,6 +145,11 @@ export interface AgentMonitorEvent {
   reason?: AgentStopReason
   /** v0.2.1：从会话里摘出的原因细节（如报错首句），拼进气泡让用户看到「因为什么停的」 */
   detail?: string
+  /**
+   * needs_attention 的来源是「AI 调了提问工具、卡住等你」：answer=弹选项/提问等你回答，
+   * plan=计划写好等你批准。只认结构化的工具调用，不靠文字猜。
+   */
+  waitingFor?: 'answer' | 'plan'
 }
 
 /** v0.2：Agent 监控运行状态（推给渲染层做诊断展示） */
@@ -308,6 +313,11 @@ export interface BubblePayload {
    * 一边点桌宠时，气泡会被每秒轮询的 working 事件秒杀，没法拖动调位置。
    */
   interactive?: boolean
+  /**
+   * 状态一直保持，不到时回 idle：AI 卡住等你回答时用。
+   * 直到下一条状态 / 气泡（例如 AI 继续干活切 thinking、你点桌宠）才换掉。
+   */
+  holdState?: boolean
 }
 
 /** 拖拽时上报的指针屏幕坐标 */

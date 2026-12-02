@@ -80,6 +80,42 @@ function isRetryScheduled(line: Record<string, unknown>): boolean {
   return typeof line.retryInMs === 'number' && line.retryInMs > 0
 }
 
+/**
+ * 这条 assistant 消息是不是调了「卡住等你」的工具：
+ *   AskUserQuestion = 弹选项等你回答；ExitPlanMode = 计划写好等你批准。
+ * 本机样本 100 次 AskUserQuestion（2026-11-08）。别的工具调用一律算干活。
+ */
+function claudeWaitingTool(
+  message: Record<string, unknown>
+): { waitingFor: 'answer' | 'plan'; detail?: string } | null {
+  const content = message.content
+  if (!Array.isArray(content)) return null
+  for (const item of content) {
+    if (!item || typeof item !== 'object') continue
+    const it = item as Record<string, unknown>
+    if (it.type !== 'tool_use') continue
+    const input = it.input && typeof it.input === 'object' ? (it.input as Record<string, unknown>) : {}
+    if (it.name === 'AskUserQuestion') {
+      const questions = Array.isArray(input.questions) ? input.questions : []
+      const first = questions[0] as Record<string, unknown> | undefined
+      const q = typeof first?.question === 'string' ? first.question.replace(/\s+/g, ' ').trim() : ''
+      const more = questions.length > 1 ? `（共 ${questions.length} 个问题）` : ''
+      return { waitingFor: 'answer', detail: q ? `${q.slice(0, 80)}${more}` : undefined }
+    }
+    if (it.name === 'ExitPlanMode') return { waitingFor: 'plan' }
+  }
+  return null
+}
+
+/** 主会话 assistant 行的 message.id（子 Agent 行不参与合并） */
+function assistantMessageId(line: Record<string, unknown>): string | null {
+  if (line.type !== 'assistant' || line.isSidechain === true) return null
+  const message = line.message
+  if (!message || typeof message !== 'object') return null
+  const id = (message as Record<string, unknown>).id
+  return typeof id === 'string' && id ? id : null
+}
+
 function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
   const lines = readJsonlTail(filePath, AGENT_TAIL_BYTES)
   const events: AgentMonitorEvent[] = []
@@ -95,15 +131,31 @@ function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
   // tail 里的历史回合事件必然过期、必然被 monitor 丢弃，提前跳过省掉后面的文本分类开销
   const oldestMs = nowMs - AGENT_EVENT_FRESH_MS
 
-  for (const line of lines) {
+  // Claude Code 把一条模型回复按内容块拆成多行写（先 thinking、再 text / tool_use），
+  // 每行都带同一个 message.id 和同一个 stop_reason（2026-11-08 实测）。逐行判定会把
+  // 一次 end_turn 报成两次。所以同一 message.id 只在最后一行判定，内容块合并起来看。
+  const lastLineOfMessage = new Map<string, number>()
+  const mergedContent = new Map<string, unknown[]>()
+  lines.forEach((line, index) => {
+    const id = assistantMessageId(line)
+    if (!id) return
+    lastLineOfMessage.set(id, index)
+    const content = (line.message as Record<string, unknown>).content
+    mergedContent.set(id, [...(mergedContent.get(id) ?? []), ...(Array.isArray(content) ? content : [])])
+  })
+
+  for (const [index, line] of lines.entries()) {
     // 子 Agent 的回合结束不代表用户主任务结束；与 Cursor 的 subagents/ 同理。
     if (line.isSidechain === true) continue
 
     const type = line.type
-    const message =
+    const messageId = assistantMessageId(line)
+    if (messageId && lastLineOfMessage.get(messageId) !== index) continue
+    const rawMessage =
       line.message && typeof line.message === 'object'
         ? (line.message as Record<string, unknown>)
         : {}
+    const message = messageId ? { ...rawMessage, content: mergedContent.get(messageId) } : rawMessage
     const tsMs = getTimestampMs(line) || nowMs
     if (tsMs < oldestMs) continue
     const sessionKey = sessionKeyFor(filePath, line)
@@ -113,6 +165,7 @@ function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
     let text = ''
     let reason: AgentStopReason | undefined
     let detail: string | undefined
+    let waitingFor: AgentMonitorEvent['waitingFor']
 
     if (type === 'assistant') {
       // API 错误是结构化终态，优先级高于 stop_reason。
@@ -123,7 +176,15 @@ function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
         text = body.slice(0, 200)
       } else {
         const stopReason = message.stop_reason
-        if (stopReason === 'tool_use') {
+        const waiting = stopReason === 'tool_use' ? claudeWaitingTool(message) : null
+        if (waiting) {
+          // 调的是提问 / 计划确认工具：工具不会自己返回，Claude 卡住等你。
+          kind = 'needs_attention'
+          reason = 'needs_input'
+          waitingFor = waiting.waitingFor
+          detail = waiting.detail
+          text = waiting.detail ?? ''
+        } else if (stopReason === 'tool_use') {
           // 仍在调工具 = 正在干活。发 working 事件让宠物切 thinking，但不会弹气泡。
           kind = 'working'
           text = 'Claude Code 正在处理任务'
@@ -156,16 +217,23 @@ function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
         reason = 'error'
         detail = errorDetail(line.error) ?? 'Claude API 请求失败'
       }
-    } else if (type === 'last-prompt' || type === 'user') {
-      // 用户刚发出指令 / 回合推进：视为 working（不弹气泡，只让宠物切 thinking）
+    } else if (type === 'user') {
+      // 用户刚发出指令 / 回合推进：视为 working（不弹气泡，只让宠物切 thinking）。
+      // 不认 last-prompt：它没有 timestamp，会被当成「此刻」每秒重报 working，
+      // 让刚结束的会话在之后几分钟里一直显示思考中（2026-11-08 实测）。
       kind = 'working'
       text = 'Claude Code 正在处理任务'
     }
 
     if (kind) {
       events.push({
-        // Claude 每条 assistant/system 都有 uuid；用它做跨轮稳定去重，缺失时交给 Monitor 生成。
-        id: typeof line.uuid === 'string' && line.uuid ? `claude:${line.uuid}` : '',
+        // 稳定去重：assistant 用 message.id（同一回复拆成的多行算一条），其余用行 uuid，
+        // 都缺失时交给 Monitor 生成。
+        id: messageId
+          ? `claude:msg:${messageId}`
+          : typeof line.uuid === 'string' && line.uuid
+            ? `claude:${line.uuid}`
+            : '',
         source: 'claude',
         env,
         sessionKey,
@@ -174,7 +242,8 @@ function parseClaudeFile(filePath: string, nowMs: number): AgentMonitorEvent[] {
         timestampMs: tsMs,
         rawPath: filePath,
         reason,
-        detail
+        detail,
+        waitingFor
       })
     }
   }

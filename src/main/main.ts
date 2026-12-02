@@ -210,7 +210,8 @@ function sendBubble(
   state: PetState,
   durationMs = BUBBLE_DURATION_MS,
   sound = false,
-  interactive = false
+  interactive = false,
+  holdState = false
 ): boolean {
   // 宠物被隐藏时不弹气泡：用户主动隐藏 = 明确表达"别打扰"，尊重它。
   // Agent 事件仍会被 monitor 记为已处理，不会因这次没弹而重复触发。
@@ -225,7 +226,8 @@ function sendBubble(
     // 用 workArea 而不是整屏 bounds：气泡被收拢到菜单栏/Dock 后面等于没收拢
     displayBounds: display.workArea,
     sound,
-    interactive
+    interactive,
+    holdState
   }
   petWindow.webContents.send(IPC.OnShowBubble, payload)
   return true
@@ -334,6 +336,11 @@ const codexSilentVisualGate = new CodexSilentVisualGate()
 const cursorProcessProbe = createCursorProcessProbe()
 const codexPartialFailureBubbleGate = new CodexPartialFailureBubbleGate()
 const codexPartialFailureSoundGate = new CodexPartialFailureSoundGate()
+/**
+ * 停下来等你（needs_attention）的会话。只要还有一个在等，桌宠就一直保持「需要你」，
+ * 别的会话在干活也不切回思考态；该会话继续干活 / 结束，或你点了桌宠，才移出。
+ */
+const waitingSessions = new Set<string>()
 
 /**
  * 统一处理一条 Agent 事件。
@@ -347,15 +354,21 @@ function handleAgentEvent(event: AgentMonitorEvent): void {
   // v0.3.3：无总开关。两个子开关都关时 monitor 根本不 tick，这里无需再挡。
   const candidateVisualOn = getSettings().codexCandidateVisualEnabled
   if (event.kind === 'working') {
+    // 这个会话又动起来了 = 你已经回答，它不再等你
+    waitingSessions.delete(event.sessionKey)
     // 正在干活：只让宠物切 thinking（保留思考视觉），不打扰、不弹气泡。
     // 开关打开时 Codex 姿态改由 candidate 驱动，避免与旧 Monitor 双切。
-    if (shouldLegacyCodexDrivePetVisual(candidateVisualOn, event)) {
+    // 还有别的会话卡着等你时不切，保持「需要你」。
+    if (waitingSessions.size === 0 && shouldLegacyCodexDrivePetVisual(candidateVisualOn, event)) {
       sendPetState('thinking', AGENT_THINKING_STATE_MS)
     }
     // 诊断区（活跃会话/最近事件）也可能变了，广播刷新设置页
     broadcastSnapshot()
     return
   }
+
+  if (event.kind === 'needs_attention') waitingSessions.add(event.sessionKey)
+  else waitingSessions.delete(event.sessionKey)
 
   // 停下来了：进合并缓冲，短窗口内的多个终态一次性弹（防炸屏）
   pendingTerminals.push(event)
@@ -388,7 +401,9 @@ function flushTerminalBubbles(): void {
 
   if (batch.length === 1) {
     const e = batch[0]
-    const shown = sendBubble(buildAgentBubbleText(e), petStateForTerminalEvent(e), AGENT_TERMINAL_BUBBLE_MS, sound)
+    const state = petStateForTerminalEvent(e)
+    const hold = state === 'attention' && waitingSessions.has(e.sessionKey)
+    const shown = sendBubble(buildAgentBubbleText(e), state, AGENT_TERMINAL_BUBBLE_MS, sound, false, hold)
     monitorLog?.presented(e, monitorLogText(e), shown ? 'notified' : 'skipped', shown ? undefined : '桌宠隐藏中')
     broadcastSnapshot()
     return
@@ -406,7 +421,9 @@ function flushTerminalBubbles(): void {
   if (needN) parts.push(`${needN} 个需要你`)
   if (failN) parts.push(`${failN} 个出错/中断`)
   const text = `${batch.length} 个 Agent 停下来了：${parts.join('，')}`
-  const shown = sendBubble(text, petStateForTerminalBatch(batch), AGENT_TERMINAL_BUBBLE_MS, sound)
+  const batchState = petStateForTerminalBatch(batch)
+  const hold = batchState === 'attention' && batch.some((e) => waitingSessions.has(e.sessionKey))
+  const shown = sendBubble(text, batchState, AGENT_TERMINAL_BUBBLE_MS, sound, false, hold)
   for (const e of batch) {
     monitorLog?.presented(
       e,
@@ -906,6 +923,8 @@ function registerIpc(): void {
   ipcMain.on(IPC.PetClicked, (event) => {
     if (!isTrustedSender(event)) return
     // interactive=true：这是用户手动点出来的互动气泡，不该被后台 Agent 的 working 清掉
+    // 点桌宠 = 你已经看到了：「等你回答」的姿态到此为止
+    waitingSessions.clear()
     sendBubble(pickRandom(CLICK_BUBBLE_LINES), 'happy', BUBBLE_DURATION_MS, false, true)
     // 刚互动过就不要紧接着再冒闲时气泡，重置计时
     scheduleIdleBubble()

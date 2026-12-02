@@ -128,11 +128,17 @@ export default function PetView(): JSX.Element {
     setBubble(null)
   }, [])
 
-  /** 切到一个临时状态，到时自动回到 idle */
-  const setTransientState = useCallback((next: PetState, durationMs: number) => {
+  /** 状态是否被「一直保持」（AI 卡住等你回答）。保持期间不犯困，直到下一条状态顶掉它 */
+  const stateHeld = useRef(false)
+
+  /** 切到一个临时状态，到时自动回到 idle；hold=true 时不设定时器，一直保持 */
+  const setTransientState = useCallback((next: PetState, durationMs: number, hold = false) => {
     if (stateTimer.current !== null) window.clearTimeout(stateTimer.current)
+    stateTimer.current = null
+    stateHeld.current = hold
     setStateSeq((seq) => seq + 1)
     setState(next)
+    if (hold) return
     stateTimer.current = window.setTimeout(() => {
       stateTimer.current = null
       setState('idle')
@@ -154,7 +160,11 @@ export default function PetView(): JSX.Element {
       bubbleInteractive.current = payload.interactive === true
       bubbleShownAt.current = Date.now()
       setBubbleSeq((seq) => seq + 1)
-      setTransientState(payload.state, Math.max(payload.durationMs, HAPPY_MIN_DURATION_MS))
+      setTransientState(
+        payload.state,
+        Math.max(payload.durationMs, HAPPY_MIN_DURATION_MS),
+        payload.holdState === true
+      )
       bubbleTimer.current = window.setTimeout(() => {
         bubbleTimer.current = null
         setBubble(null)
@@ -205,6 +215,7 @@ export default function PetView(): JSX.Element {
   // 久未互动时偶尔犯困
   useEffect(() => {
     const timer = window.setInterval(() => {
+      if (stateHeld.current) return
       if (Date.now() - lastInteraction.current < SLEEPY_AFTER_MS) return
       if (Math.random() < SLEEPY_CHANCE) setTransientState('sleepy', SLEEPY_DURATION_MS)
     }, SLEEPY_CHECK_INTERVAL_MS)

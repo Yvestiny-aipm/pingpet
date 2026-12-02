@@ -79,6 +79,12 @@ export function buildAgentBubbleHead(event: AgentMonitorEvent): string {
   if (event.source === 'claude' && event.kind === 'done') {
     return `${SOURCE_NAME(event.source)} 这一轮结束了，回去看看`
   }
+  if (event.kind === 'needs_attention' && event.waitingFor === 'answer') {
+    return `${SOURCE_NAME(event.source)} 在等你回答 🙋`
+  }
+  if (event.kind === 'needs_attention' && event.waitingFor === 'plan') {
+    return `${SOURCE_NAME(event.source)} 写好计划了，等你确认 🙋`
+  }
   return `${SOURCE_NAME(event.source)} ${STOP_REASON_PHRASE[effectiveReason(event)]}`
 }
 

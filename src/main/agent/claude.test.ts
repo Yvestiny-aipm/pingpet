@@ -221,3 +221,80 @@ describe('省掉白做的工（不生成注定被丢弃的事件）', () => {
     expect(scanClaude(NOW)).toEqual([])
   })
 })
+
+describe('卡住等你（提问 / 计划确认工具）', () => {
+  const toolCall = (name: string, input: Record<string, unknown>): unknown => ({
+    timestamp: iso(),
+    type: 'assistant',
+    sessionId: 'sess-1',
+    uuid: 'u-ask',
+    message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name, input }] }
+  })
+
+  it('AskUserQuestion → needs_attention / 等你回答，detail 是第一个问题', () => {
+    session('proj', 'f', [
+      toolCall('AskUserQuestion', {
+        questions: [{ question: '要删掉还是只关掉？', options: [] }, { question: '第二问' }]
+      })
+    ])
+    const e = scanClaude(NOW)[0]
+    expect(e.kind).toBe('needs_attention')
+    expect(e.reason).toBe('needs_input')
+    expect(e.waitingFor).toBe('answer')
+    expect(e.detail).toBe('要删掉还是只关掉？（共 2 个问题）')
+  })
+
+  it('ExitPlanMode → needs_attention / 等你确认计划', () => {
+    session('proj', 'f', [toolCall('ExitPlanMode', { plan: '...' })])
+    const e = scanClaude(NOW)[0]
+    expect(e.kind).toBe('needs_attention')
+    expect(e.waitingFor).toBe('plan')
+  })
+
+  it('普通工具调用仍是 working', () => {
+    session('proj', 'f', [toolCall('Bash', { command: 'ls' })])
+    expect(scanClaude(NOW)[0].kind).toBe('working')
+  })
+
+  it('子 Agent 里的提问不算', () => {
+    session('proj', 'f', [{ ...(toolCall('AskUserQuestion', { questions: [] }) as object), isSidechain: true }])
+    expect(scanClaude(NOW)).toEqual([])
+  })
+})
+
+describe('last-prompt 行', () => {
+  it('没有 timestamp 的 last-prompt 不产出 working（否则会每秒被当成「此刻」重报）', () => {
+    session('proj', 'f', [assistant('end_turn', '好了'), { type: 'last-prompt', lastPrompt: '上一条指令' }])
+    expect(scanClaude(NOW).map((e) => e.kind)).toEqual(['done'])
+  })
+})
+
+describe('同一条回复拆成多行', () => {
+  const part = (uuid: string, content: unknown[], stopReason = 'end_turn', offset = 0): unknown => ({
+    timestamp: iso(offset),
+    type: 'assistant',
+    sessionId: 'sess-1',
+    uuid,
+    message: { id: 'msg_1', stop_reason: stopReason, content }
+  })
+
+  it('thinking 行 + text 行同一个 message.id → 只报一次结束，文本按合并后的内容判断', () => {
+    session('proj', 'f', [
+      part('u1', [{ type: 'thinking', thinking: '想一下' }]),
+      part('u2', [{ type: 'text', text: '这一步需要你授权才能继续' }], 'end_turn', 20)
+    ])
+    const events = scanClaude(NOW)
+    expect(events).toHaveLength(1)
+    expect(events[0].kind).toBe('needs_attention')
+    expect(events[0].id).toBe('claude:msg:msg_1')
+  })
+
+  it('thinking 行 + 提问工具行 → 只报一次「等你回答」', () => {
+    session('proj', 'f', [
+      part('u1', [{ type: 'thinking', thinking: '想一下' }], 'tool_use'),
+      part('u2', [{ type: 'tool_use', name: 'AskUserQuestion', input: { questions: [{ question: '选哪个？' }] } }], 'tool_use', 20)
+    ])
+    const events = scanClaude(NOW)
+    expect(events.map((e) => e.kind)).toEqual(['needs_attention'])
+  })
+})
