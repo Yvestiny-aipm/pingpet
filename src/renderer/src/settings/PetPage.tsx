@@ -182,7 +182,16 @@ export default function PetPage(props: PetPageProps): JSX.Element {
                     )}
                   </div>
                   <div className="pp-pet-card__stage">
-                    <PetSprite pet={pet} state="idle" />
+                    {pet.source === 'official' && pet.thumbnailUrl ? (
+                      <img
+                        className="pet-pack-image"
+                        src={pet.thumbnailUrl}
+                        draggable={false}
+                        alt={pet.name}
+                      />
+                    ) : (
+                      <PetSprite pet={pet} state="idle" />
+                    )}
                   </div>
                   <div className="pp-pet-card__name">{pet.name}</div>
                   <div className="pp-pet-card__desc">{pet.description}</div>
