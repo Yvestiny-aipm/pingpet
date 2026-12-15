@@ -1,0 +1,17 @@
+PingPet B0 assets notice
+
+Copyrighted PingPet / calico / cloudling artwork from upstream pingpet-on-desk
+was removed from this tree for the PingPet pingpet-base switch (route B / B0).
+Those files are NOT redistributed here.
+
+Placeholder SVGs under assets/svg/ and tray/dock icons from PingPet build/
+are PingPet-owned or generated placeholders for bootstrapping only.
+
+CC0-1.0 (from upstream PingPet project, kept):
+  assets/icons/agents/grok-build.png
+  assets/icons/agents/kirocrew.png
+
+Bundled notification sounds (CC0, not PingPet character assets):
+  assets/sounds/complete.mp3 — derived from Freesound 510287 (see
+    assets/source/freesound-510287/README.md)
+  assets/sounds/confirm.mp3 — separate confirmation chime (runtime bundle)

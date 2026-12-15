@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "name": "Gemini",
+  "author": "PingPet",
+  "version": "2.0.0",
+  "description": "PingPet official pet · Gemini",
+  "preview": "thumb.png",
+  "customization": {
+    "petTint": false
+  },
+  "viewBox": {
+    "x": 0,
+    "y": 0,
+    "width": 40,
+    "height": 50
+  },
+  "layout": {
+    "contentBox": {
+      "x": 4,
+      "y": 2,
+      "width": 32,
+      "height": 42
+    },
+    "centerX": 20,
+    "baselineY": 46,
+    "visibleHeightRatio": 0.85,
+    "baselineBottomRatio": 0.08
+  },
+  "eyeTracking": {
+    "enabled": false
+  },
+  "sleepSequence": {
+    "mode": "direct"
+  },
+  "states": {
+    "idle": [
+      "idle.png"
+    ],
+    "working": [
+      "idle.png"
+    ],
+    "thinking": [
+      "idle.png"
+    ],
+    "attention": [
+      "idle.png"
+    ],
+    "notification": [
+      "idle.png"
+    ],
+    "sleeping": {
+      "fallbackTo": "idle"
+    },
+    "error": {
+      "fallbackTo": "attention"
+    }
+  },
+  "hitBoxes": {
+    "default": {
+      "x": 2,
+      "y": 8,
+      "w": 36,
+      "h": 40
+    },
+    "sleeping": {
+      "x": 2,
+      "y": 20,
+      "w": 36,
+      "h": 28
+    }
+  },
+  "miniMode": {
+    "supported": false
+  },
+  "objectScale": {
+    "widthRatio": 1.9,
+    "heightRatio": 1.3,
+    "offsetX": -0.45,
+    "offsetY": -0.25
+  }
+}

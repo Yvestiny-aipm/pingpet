@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="128" height="128">
+  <rect x="-4" y="-3" width="23" height="20" rx="4" fill="#7EC8E3" stroke="#2B6CB0" stroke-width="1"/>
+  <circle cx="4" cy="5" r="2" fill="#1A202C"/>
+  <circle cx="12" cy="5" r="2" fill="#1A202C"/>
+  <path d="M6 11 Q8 14 12 11" fill="none" stroke="#1A202C" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="7.5" y="-8" text-anchor="middle" font-size="4" fill="#2B6CB0" font-family="sans-serif">PP</text>
+</svg>

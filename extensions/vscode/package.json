@@ -1,0 +1,16 @@
+{
+  "name": "pingpet-terminal-focus",
+  "displayName": "PingPet Terminal Focus",
+  "description": "Enables PingPet desktop pet to focus the correct terminal tab via URI",
+  "version": "0.1.1",
+  "publisher": "pingpet",
+  "engines": {
+    "vscode": "^1.70.0"
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri"
+  ],
+  "main": "./extension.js",
+  "contributes": {}
+}

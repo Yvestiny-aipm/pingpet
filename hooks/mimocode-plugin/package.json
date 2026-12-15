@@ -1,0 +1,9 @@
+{
+  "name": "pingpet-mimocode-plugin",
+  "version": "0.1.0",
+  "description": "PingPet plugin for mimocode — reports session/tool events to the PingPet desktop pet",
+  "type": "module",
+  "main": "index.mjs",
+  "private": true,
+  "license": "AGPL-3.0-only"
+}

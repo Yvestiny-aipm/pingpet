@@ -1,0 +1,7 @@
+# PingPet discovers the active localhost port from ~/.pingpet/runtime.json and
+# verifies the server identity. No fixed port or remote URL is configurable.
+
+- insert:
+    - id: pingpet-bridge
+      name: '@dsh-external/dsh-pingpet-bridge'
+      config: {}
